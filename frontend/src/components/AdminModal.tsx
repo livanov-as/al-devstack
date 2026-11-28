@@ -85,7 +85,16 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
     refetchInterval: isOpen && hasActiveSyncs ? 10000 : false,
   })
 
-  // Clear active sync spinner when taskCount changes or safety timeout expires
+  const { data: lastSyncEvent } = useQuery<{
+    targetUsername: string
+    timestamp: number
+  } | null>({
+    queryKey: ['telemetry-sync-event'],
+    queryFn: () => null,
+    enabled: false,
+  })
+
+  // Clear active sync spinner when taskCount changes, WebSocket signals completion, or timeout expires
   useEffect(() => {
     if (!hasActiveSyncs || !adminData?.users) return
 
@@ -104,9 +113,14 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
           row !== undefined &&
           baseline !== undefined &&
           row.taskCount !== baseline
+        const wsCompleted =
+          Boolean(lastSyncEvent) &&
+          lastSyncEvent!.timestamp >= startedAt &&
+          (lastSyncEvent!.targetUsername === targetName ||
+            lastSyncEvent!.targetUsername === 'ALL')
         const isTimedOut = now - startedAt > maxTimeoutMs
 
-        if (!row || countChanged || isTimedOut) {
+        if (!row || countChanged || wsCompleted || isTimedOut) {
           delete next[targetName]
           delete baselineCountsRef.current[targetName]
           changed = true
@@ -115,7 +129,7 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
 
       return changed ? next : prev
     })
-  }, [adminData, hasActiveSyncs])
+  }, [adminData, hasActiveSyncs, lastSyncEvent])
 
   useEffect(() => {
     if (isOpen) {

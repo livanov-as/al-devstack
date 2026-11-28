@@ -291,23 +291,31 @@ function DashboardContent() {
           transports: ['websocket', 'polling'],
         })
 
-        socketInstance.on('telemetry_updated', () => {
-          setSyncProgress(100)
-          setIsCompletingSync(true)
+        socketInstance.on(
+          'telemetry_updated',
+          (payload?: { targetUsername?: string }) => {
+            setSyncProgress(100)
+            setIsCompletingSync(true)
 
-          window.setTimeout(() => {
-            queryClient.invalidateQueries({ queryKey: ['geo-stats'] })
-            queryClient.invalidateQueries({ queryKey: ['activity-calendar'] })
-            queryClient.invalidateQueries({ queryKey: ['progress-timeline'] })
-            queryClient.invalidateQueries({
-              queryKey: ['certificates-archive'],
+            queryClient.setQueryData(['telemetry-sync-event'], {
+              targetUsername: payload?.targetUsername || 'ALL',
+              timestamp: Date.now(),
             })
-            queryClient.invalidateQueries({
-              queryKey: ['admin-users-telemetry'],
-            })
-            setIsCompletingSync(false)
-          }, 600)
-        })
+
+            window.setTimeout(() => {
+              queryClient.invalidateQueries({ queryKey: ['geo-stats'] })
+              queryClient.invalidateQueries({ queryKey: ['activity-calendar'] })
+              queryClient.invalidateQueries({ queryKey: ['progress-timeline'] })
+              queryClient.invalidateQueries({
+                queryKey: ['certificates-archive'],
+              })
+              queryClient.invalidateQueries({
+                queryKey: ['admin-users-telemetry'],
+              })
+              setIsCompletingSync(false)
+            }, 600)
+          },
+        )
       } catch {
         // Silent fallback when WebSocket handshake is unavailable
       }

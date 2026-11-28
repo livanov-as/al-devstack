@@ -84,7 +84,7 @@ export default function AiInterviewerModal({
   onClose,
 }: AiInterviewerModalProps) {
   const { user } = useAuth()
-  const { t, lang } = useLanguage()
+  const { t, lang, setLang } = useLanguage()
 
   const isDemo = user?.role === UserRole.DEMO_USER
 
@@ -360,9 +360,14 @@ export default function AiInterviewerModal({
                 <h3 className="text-sm font-bold tracking-wider text-slate-100 uppercase">
                   {t.aiModalTitle}
                 </h3>
-                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold tracking-widest text-emerald-400 uppercase">
+                <button
+                  type="button"
+                  aria-label={t.switchLangAria}
+                  onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}
+                  className="cursor-pointer rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold tracking-widest text-emerald-400 uppercase transition-all hover:border-emerald-400 hover:bg-emerald-500/20 active:scale-95"
+                >
                   {lang.toUpperCase()}
-                </span>
+                </button>
               </div>
               <p className="mt-0.5 text-xs text-slate-400">
                 {t.aiModalSubtitle}
