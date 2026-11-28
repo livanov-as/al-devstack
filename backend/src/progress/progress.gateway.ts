@@ -6,6 +6,7 @@ import {
 } from '@nestjs/websockets'
 import { Logger } from '@nestjs/common'
 import { Server, Socket } from 'socket.io'
+import { UserRole } from '../schemas/user.schema.js'
 import { CryptoService } from '../auth/crypto.service.js'
 
 @WebSocketGateway({
@@ -55,6 +56,11 @@ export class ProgressGateway implements OnGatewayConnection, OnGatewayDisconnect
 
     client.data.username = username
     client.join(roomName)
+    client.data.username = username
+    client.join(roomName)
+    if (payload.role === UserRole.ADMIN) {
+      client.join('admins')
+    }
     this.logger.log(`WS Connected: Client ${client.id} joined isolated room "${roomName}".`)
   }
 
@@ -76,8 +82,8 @@ export class ProgressGateway implements OnGatewayConnection, OnGatewayDisconnect
 
     if (targetUsername) {
       const roomName = `user:${targetUsername}`
-      this.server.to(roomName).emit('telemetry_updated', payload)
-      this.logger.log(`📡 WS Event Emitted: "telemetry_updated" dispatched to room "${roomName}".`)
+      this.server.to(roomName).to('admins').emit('telemetry_updated', payload)
+      this.logger.log(`📡 WS Event Emitted: "telemetry_updated" dispatched to room "${roomName}" and "admins".`)
     } else {
       this.server.emit('telemetry_updated', payload)
       this.logger.log('📡 WS Event Emitted: "telemetry_updated" broadcasted across all active rooms.')
