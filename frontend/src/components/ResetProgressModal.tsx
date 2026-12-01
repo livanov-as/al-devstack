@@ -8,7 +8,8 @@ import {
   CheckCircle2,
   Info,
 } from 'lucide-react'
-import { useAuth, UserRole } from '../context/AuthContext'
+import { UserRole } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
 import { IGisData } from '../pages/dashboard/hooks/useWorldMap'
 import { useEscapeKey } from '../hooks/useEscapeKey'

@@ -1,40 +1,12 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  ReactNode,
-} from 'react'
+import { useState, useEffect, ReactNode } from 'react'
 import { API_BASE_URL } from '../config'
-
-export enum UserRole {
-  ADMIN = 'ADMIN',
-  USER = 'USER',
-  DEMO_USER = 'DEMO_USER',
-}
-
-export interface UserContextData {
-  username: string
-  role: UserRole
-}
-
-interface AuthContextType {
-  user: UserContextData | null
-  isAuthenticated: boolean
-  isLoading: boolean
-  login: (username: string, password: string) => Promise<void>
-  register: (username: string, password: string) => Promise<void>
-  loginAsDemo: () => Promise<void>
-  logout: (sessionExpiredMessage?: string) => void
-}
-
-const AuthContext = createContext<AuthContextType | null>(null)
+import { AuthContext, UserContextData } from './AuthContext'
 
 interface AuthProviderProps {
   children: ReactNode
 }
 
-export function AuthProvider({ children }: AuthProviderProps) {
+export default function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<UserContextData | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(true)
 
@@ -199,14 +171,4 @@ export function AuthProvider({ children }: AuthProviderProps) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error(
-      'useAuth must be executed within an architectural AuthProvider node',
-    )
-  }
-  return context
 }

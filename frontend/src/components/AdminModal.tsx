@@ -13,7 +13,8 @@ import {
   Play,
   Loader2,
 } from 'lucide-react'
-import { useAuth, UserRole } from '../context/AuthContext'
+import { UserRole } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useLanguage } from '../hooks/useLanguage'
 import { API_BASE_URL } from '../config'
