@@ -5,9 +5,6 @@ WORKDIR /app
 # Copy all configuration manifests including Nest CLI schema frameworks
 COPY package*.json tsconfig.json nest-cli.json ./
 
-# Set NPM registry to local fast mirror to avoid connection drops in RU region
-RUN npm config set registry https://registry.npmmirror.com
-
 # Install ALL dependencies forcing legacy peer resolutions inside container
 RUN npm ci --prefer-offline --no-audit --legacy-peer-deps
 COPY . .
@@ -20,9 +17,6 @@ FROM node:20-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./
-
-# Set NPM registry for the clean production installation step
-RUN npm config set registry https://registry.npmmirror.com
 
 # Install ONLY runtime production dependencies cleanly bypassing all dev-linters conflicts
 RUN npm ci --omit=dev --prefer-offline --no-audit --legacy-peer-deps

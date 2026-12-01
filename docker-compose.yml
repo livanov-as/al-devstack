@@ -11,16 +11,24 @@ services:
       timeout: 5s
       retries: 5
 
-  # 2. Backend API Domain Layer (Express Node Server)
+  # 2. Backend API Domain Layer (NestJS Server)
   backend:
     build: ./backend
     container_name: al-backend
     ports:
       - "5000:5000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - PORT=5000
       - MONGO_URI=mongodb://mongodb:27017/al-devstack
-      - CACHE_SECRET_TOKEN=local_dev_secret_token_2026
+      - CACHE_SECRET_TOKEN=${CACHE_SECRET_TOKEN:-local_dev_secret_token_2026}
+      - ADMIN_INITIAL_USERNAME=${ADMIN_INITIAL_USERNAME:-livanov-as}
+      - AI_PROVIDER=${AI_PROVIDER:-ollama}
+      - AI_BASE_URL=${DOCKER_AI_BASE_URL:-http://host.docker.internal:11434/v1}
+      - AI_API_KEY=${AI_API_KEY:-ollama}
+      - AI_MODEL=${AI_MODEL:-qwen2.5-coder:1.5b}
+      - AI_FALLBACK_MODEL=${AI_FALLBACK_MODEL:-qwen2.5-coder:1.5b}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -38,12 +46,19 @@ services:
   parser:
     build: ./parser
     container_name: al-parser
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - MONGO_URI=mongodb://mongodb:27017/al-devstack
-      - CACHE_SECRET_TOKEN=local_dev_secret_token_2026
+      - CACHE_SECRET_TOKEN=${CACHE_SECRET_TOKEN:-local_dev_secret_token_2026}
       - BACKEND_INTERNAL_URL=http://backend:5000
       - IS_DOCKER_ENV=true
       - CURRENT_USER_ROLE=admin
+      - AI_PROVIDER=${AI_PROVIDER:-ollama}
+      - AI_BASE_URL=${DOCKER_AI_BASE_URL:-http://host.docker.internal:11434/v1}
+      - AI_API_KEY=${AI_API_KEY:-ollama}
+      - AI_MODEL=${AI_MODEL:-qwen2.5-coder:1.5b}
+      - AI_FALLBACK_MODEL=${AI_FALLBACK_MODEL:-qwen2.5-coder:1.5b}
     depends_on:
       mongodb:
         condition: service_healthy

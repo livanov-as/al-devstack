@@ -7,9 +7,6 @@ WORKDIR /app
 # Copy package configurations securely (including our existing lockfile)
 COPY package.json package-lock.json ./
 
-# Set NPM registry to local fast mirror to avoid connection drops in RU region
-RUN npm config set registry https://registry.npmmirror.com
-
 # Run crisp and deterministic clean install using lockfile boundaries
 RUN npm ci --prefer-offline --no-audit
 
