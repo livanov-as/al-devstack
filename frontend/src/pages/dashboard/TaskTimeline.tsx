@@ -127,7 +127,7 @@ export default function TaskTimeline() {
   }
 
   return (
-    <div className="flex h-full min-h-65 w-full flex-col rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-2xl backdrop-blur-md sm:p-6">
+    <div className="flex h-auto min-h-65 w-full flex-col rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-2xl backdrop-blur-md sm:p-6 lg:h-full">
       {/* Header Info Block */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/60 pb-4">
         <div className="flex flex-col gap-1">

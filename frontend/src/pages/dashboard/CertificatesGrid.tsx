@@ -42,7 +42,7 @@ export default function CertificatesGrid() {
 
   return (
     // Enforce h-full to claim exactly 50% height of the right dashboard zone flex column matrix
-    <div className="flex h-full w-full flex-col rounded-xl border border-slate-800/60 bg-slate-900/20 p-5 backdrop-blur-md">
+    <div className="flex h-auto w-full flex-col rounded-xl border border-slate-800/60 bg-slate-900/20 p-5 backdrop-blur-md lg:h-full">
       {/* Component Header (Always sticky at the top zone boundary) */}
       <div className="flex shrink-0 items-center gap-2 pb-4">
         <Award className="h-4 w-4 text-emerald-500" />

@@ -110,19 +110,19 @@ export default function ActivityCalendar() {
           </p>
         </div>
         {/* Compact dashboard timeline footprint indicator */}
-        <span className="rounded-full border border-emerald-500/30 bg-emerald-950/80 px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider text-emerald-300 uppercase">
+        <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-950/80 px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider whitespace-nowrap text-emerald-300 uppercase">
           {t.activityCalendarBadge}
         </span>
       </div>
 
       {/* Grid wrapper with hidden scrollbars for clean responsive mobile visualization */}
       <div className="mt-5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex min-w-max gap-1">
+        <div className="flex min-w-max gap-0.5 sm:gap-1">
           {calendarDays.map((day) => (
             <div
               key={day.date}
               title={`${day.date}: ${formatTaskCount(day.count)}`}
-              className={`h-3 w-3 cursor-pointer rounded-xs border transition-transform duration-150 hover:z-10 hover:scale-125 ${getColorClass(day.count)}`}
+              className={`h-1.5 w-1.5 cursor-pointer rounded-xs border transition-transform duration-150 hover:z-10 hover:scale-125 sm:h-3 sm:w-3 ${getColorClass(day.count)}`}
             />
           ))}
         </div>

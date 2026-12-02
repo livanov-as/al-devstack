@@ -88,16 +88,16 @@ function Header() {
 
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-900/50 px-4 py-4 backdrop-blur-md md:px-6">
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-xl font-black tracking-wider text-emerald-400">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/50 px-4 py-4 backdrop-blur-md md:px-6">
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="font-mono text-xl font-black tracking-wider whitespace-nowrap text-emerald-400">
             al-devstack
           </span>
           <span className="hidden rounded-full border border-slate-700/50 bg-slate-800 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-tight text-slate-400 uppercase sm:inline">
             dashboard
           </span>
           {user && (
-            <span className="hidden rounded-md border border-emerald-500/20 bg-emerald-950/60 px-2 py-0.5 font-mono text-[10px] text-emerald-300 md:inline">
+            <span className="hidden rounded-md border border-emerald-500/20 bg-emerald-950/60 px-2 py-0.5 font-mono text-[10px] whitespace-nowrap text-emerald-300 xl:inline">
               // {user.username} ({user.role})
             </span>
           )}
