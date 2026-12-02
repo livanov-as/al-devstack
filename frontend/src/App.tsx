@@ -114,7 +114,7 @@ function Header() {
               <Shield className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t.adminBtnHeader}</span>
               {isDemo && (
-                <span className="py-0.2 rounded bg-amber-500/20 px-1 text-[9px] font-bold text-amber-300">
+                <span className="py-0.2 hidden rounded bg-amber-500/20 px-1 text-[9px] font-bold text-amber-300 sm:inline">
                   {t.adminReadOnlyBadge}
                 </span>
               )}
