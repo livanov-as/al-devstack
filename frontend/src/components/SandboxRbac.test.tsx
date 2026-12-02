@@ -39,7 +39,6 @@ describe('Frontend Auth & Sandbox RBAC Protection', () => {
 
   afterEach(() => {
     cleanup()
-    vi.clearAllMocks()
   })
 
   it('renders AuthForm with login inputs and Demo Mode fast-track trigger', async () => {
