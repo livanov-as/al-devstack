@@ -369,9 +369,9 @@ function DashboardContent() {
         </div>
       )}
 
-      <div className="grid h-full max-h-full grid-cols-1 items-stretch gap-5 pb-2 lg:grid-cols-12">
-        <div className="flex h-full flex-col space-y-5 lg:col-span-8 lg:overflow-hidden">
-          <div className="flex min-h-0 flex-1 flex-col">
+      <div className="grid grid-cols-1 items-stretch gap-5 pb-2 lg:h-full lg:max-h-full lg:grid-cols-12">
+        <div className="flex flex-col space-y-5 lg:col-span-8 lg:h-full lg:overflow-hidden">
+          <div className="flex flex-col lg:min-h-0 lg:flex-1">
             <ErrorBoundary>
               <WorldMap />
             </ErrorBoundary>
@@ -383,13 +383,13 @@ function DashboardContent() {
           </div>
         </div>
 
-        <div className="flex h-full flex-col space-y-5 lg:col-span-4 lg:max-h-full lg:overflow-hidden">
-          <div className="min-h-0 flex-1">
+        <div className="flex flex-col space-y-5 lg:col-span-4 lg:h-full lg:max-h-full lg:overflow-hidden">
+          <div className="lg:min-h-0 lg:flex-1">
             <ErrorBoundary>
               <TaskTimeline />
             </ErrorBoundary>
           </div>
-          <div className="min-h-0 flex-1">
+          <div className="lg:min-h-0 lg:flex-1">
             <ErrorBoundary>
               <CertificatesGrid />
             </ErrorBoundary>
