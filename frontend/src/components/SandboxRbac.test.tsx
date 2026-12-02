@@ -30,14 +30,19 @@ describe('Frontend Auth & Sandbox RBAC Protection', () => {
     localStorage.clear()
     sessionStorage.clear()
     localStorage.setItem('al_lang', 'en')
+    vi.spyOn(window, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    } as Response)
   })
 
   afterEach(() => {
     cleanup()
-    vi.restoreAllMocks()
+    vi.clearAllMocks()
   })
 
-  it('renders AuthForm with login inputs and Demo Mode fast-track trigger', () => {
+  it('renders AuthForm with login inputs and Demo Mode fast-track trigger', async () => {
     vi.spyOn(window, 'fetch').mockResolvedValue({
       ok: false,
       status: 401,
@@ -46,9 +51,11 @@ describe('Frontend Auth & Sandbox RBAC Protection', () => {
 
     renderWithProviders(<AuthForm />)
 
-    expect(screen.getByText(/al-devstack \/\/ core/i)).toBeTruthy()
-    expect(screen.getByText(/Explore Sandbox \(Demo Mode\)/i)).toBeTruthy()
-    expect(screen.getByText(/Initialize Session/i)).toBeTruthy()
+    await waitFor(() => {
+      expect(screen.getByText(/al-devstack \/\/ core/i)).toBeTruthy()
+      expect(screen.getByText(/Explore Sandbox \(Demo Mode\)/i)).toBeTruthy()
+      expect(screen.getByText(/Initialize Session/i)).toBeTruthy()
+    })
   })
 
   it('locks ResetProgressModal mutation button under DEMO_USER role', async () => {
