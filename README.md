@@ -9,7 +9,8 @@
    
 A production-grade full-stack GIS telemetry dashboard, automated self-healing scraping pipeline, and bilingual (`EN` / `RU`) AI Technical Interviewer designed to visualize and validate real-time learning progress on freeCodeCamp v9.
 
-🌐 **Live Production:** [https://al-devstack.vercel.app](https://al-devstack.vercel.app) *(one-click **Explore Sandbox (Demo Mode)** available with zero registration)*  
+🌐 **Live Production:** [https://al-devstack.vercel.app](https://al-devstack.vercel.app) *(one-click **Explore Sandbox (Demo Mode)** available with zero registration)*
+
 📋 *Русская версия документации доступна по [этой ссылке](./README.ru.md).*
 
 ---
@@ -18,11 +19,11 @@ A production-grade full-stack GIS telemetry dashboard, automated self-healing sc
 
 ```properties
 [ freeCodeCamp Profile ] (Target User)
-         │
-         ▼ (Headless Playwright + AI Self-Healing Selectors)
+         │ (Headless Playwright + AI Self-Healing Selectors)
+         ▼
 [ Parser Engine ] (Python 3.11 / Async Core / GitHub Actions)
-         │
-         ▼ (Bulk Ops / Upsert + Signed Cache-Flush Webhook)
+         │ (Bulk Ops / Upsert + Signed Cache-Flush Webhook)
+         ▼
 [ Database Layer ] (MongoDB Atlas / Cluster 'al-devstack')
          ▲
          │ (Mongoose ODM / Aggregation Facets / p-queue AI Gateway)
@@ -77,10 +78,10 @@ docker compose up -d --build
 #### 🤖 Configuring the Dual-Mode AI Gateway (3 Modes)
 1. **Zero-Config Demo Mode (No LLM Required)**: Click **Explore Sandbox (Demo Mode)** on the login screen to test the preset RAM interview scenarios at zero token cost.
 2. **Local Ollama (Optimized for 3 GB VRAM)**:
-   * Pull the lightweight coding model (`ollama pull qwen2.5-coder:1.5b`) and enable **"Expose Ollama to the network"** in Ollama settings so containers can reach `http://docker.internal`.
+   * Pull the lightweight coding model (`ollama pull qwen2.5-coder:1.5b`) and enable **"Expose Ollama to the network"** in Ollama settings so containers can reach `host.docker.internal:11434/v1`.
    * Default compose values (`AI_PROVIDER=ollama`, `keep_alive: 0`, `num_ctx: 2048`) work out of the box.
 3. **Cloud OpenRouter Free Tier**:
-   * Set `AI_PROVIDER=cloud`, `AI_BASE_URL=https://openrouter.ai`, `AI_API_KEY=<your_key>`, and `AI_MODEL=google/gemma-4-31b-it:free` in `.env`.
+   * Set `AI_PROVIDER=cloud`, `AI_BASE_URL=https://openrouter.ai/api/v1`, `AI_API_KEY=<your_key>`, and `AI_MODEL=google/gemma-4-31b-it:free` in `.env`.
 
 ---
 

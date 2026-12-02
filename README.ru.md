@@ -9,7 +9,8 @@
 
 Production-ready full-stack ГИС-дашборд телеметрии, самовосстанавливающийся конвейер скрейпинга и двуязычный (`EN` / `RU`) AI технический интервьюер для визуализации и проверки прогресса обучения на freeCodeCamp v9 в реальном времени.
 
-🌐 **Live Production:** [https://al-devstack.vercel.app](https://al-devstack.vercel.app) *(доступен вход в один клик через **Войти в Демо-режим (Песочница)** без регистрации)*  
+🌐 **Live Production:** [https://al-devstack.vercel.app](https://al-devstack.vercel.app) *(доступен вход в один клик через **Войти в Демо-режим (Песочница)** без регистрации)*
+
 🌐 *The English version of the documentation is available [here](./README.md).*
 
 ---
@@ -18,11 +19,11 @@ Production-ready full-stack ГИС-дашборд телеметрии, само
 
 ```properties
 [ freeCodeCamp Profile ] (Целевой профиль)
-         │
-         ▼ (Headless Playwright + AI Self-Healing селекторы)
+         │ (Headless Playwright + AI Self-Healing селекторы)
+         ▼
 [ Parser Engine ] (Python 3.11 / Async Core / GitHub Actions)
-         │
-         ▼ (Bulk Ops / Upsert + Подписанный Webhook сброса кэша)
+         │ (Bulk Ops / Upsert + Подписанный Webhook сброса кэша)
+         ▼
 [ Database Layer ] (MongoDB Atlas / Кластер 'al-devstack')
          ▲
          │ (Mongoose ODM / Aggregation Facets / p-queue AI-шлюз)
@@ -77,10 +78,10 @@ docker compose up -d --build
 #### 🤖 Настройка двухконтурного AI-шлюза (3 режима)
 1. **Демо-режим без настройки LLM**: Нажмите **Войти в Демо-режим (Песочница)** на экране входа, чтобы протестировать предзаготовленные сценарии интервью в RAM с нулевым расходом токенов.
 2. **Локальная Ollama (оптимизировано под 3 ГБ VRAM)**:
-   * Скачайте компактную кодовую модель (`ollama pull qwen2.5-coder:1.5b`) и включите опцию **«Expose Ollama to the network»** в настройках Ollama, чтобы контейнеры могли обращаться к `http://docker.internal`.
+   * Скачайте компактную кодовую модель (`ollama pull qwen2.5-coder:1.5b`) и включите опцию **«Expose Ollama to the network»** в настройках Ollama, чтобы контейнеры могли обращаться к `host.docker.internal:11434/v1`.
    * Параметры по умолчанию в `docker-compose` (`AI_PROVIDER=ollama`, `keep_alive: 0`, `num_ctx: 2048`) работают из коробки.
 3. **Облачный OpenRouter Free Tier**:
-   * Укажите в `.env` переменные `AI_PROVIDER=cloud`, `AI_BASE_URL=https://openrouter.ai`, `AI_API_KEY=<ваш_ключ>` и `AI_MODEL=google/gemma-4-31b-it:free`.
+   * Укажите в `.env` переменные `AI_PROVIDER=cloud`, `AI_BASE_URL=https://openrouter.ai/api/v1`, `AI_API_KEY=<ваш_ключ>` и `AI_MODEL=google/gemma-4-31b-it:free`.
 
 ---
 
@@ -119,3 +120,9 @@ docker compose up -d --build
 - [x] **Панель администратора и персональный сброс секторов**: FinOps-метрики кластера в реальном времени, ручной запуск синхронизации в GitHub Actions, каскадное удаление пользователей и сброс прогресса с сохранением сертификатов и режимом `strictLessonProgress`.
 - [x] **WebSockets в реальном времени и клиентское кэширование**: Изолированные комнаты Socket.io (`user:<username>`) в связке с инвалидацией кэша TanStack Query.
 - [x] **Двухконтурные AI-агенты**: Шлюз Local Ollama + OpenRouter Free, обеспечивающий работу двуязычного AI технического интервьюера, AI Data Enricher и самовосстанавливающегося парсера Playwright.
+- [x] **Автоматизированный CI и усиление безопасности**: 21/21 модульных и компонентных тестов в GitHub Actions, `vite-plugin-pwa`, полная доступность (`A11Y`) и строгие заголовки `CSP` / `COOP` / `XFO`.
+
+#### Планы дальнейшего развития
+- [ ] **Строгий рефакторинг TypeScript (устранение `any`)**: Замена оставшихся аннотаций `any` на фронтенде и бэкенде на строгие интерфейсы и DTO.
+- [ ] **Переключатель режима `INC / TOT` и 7-дневный спарклайн активности в Admin Panel**: Выбор режима парсера (`INCREMENTAL` / `TOTAL`) при ручном запуске синхронизации пользователя и компактные 7-дневные спарклайны активности в таблице реестра кластера.
+- [ ] **Плавные UI/UX-переходы и визуальная полировка**: Мягкое затухание оверлея синхронизации (`fade-out`), плавное проявление ГИС-карты и устранение мигания спиннера таблицы при сбросе кэша.
