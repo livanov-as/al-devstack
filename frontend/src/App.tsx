@@ -107,6 +107,7 @@ function Header() {
           {canAccessAdmin && (
             <button
               type="button"
+              aria-label={t.adminBtnHeader}
               onClick={() => setIsAdminOpen(true)}
               className="flex cursor-pointer items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-xs font-semibold text-emerald-400 transition-all duration-200 hover:border-emerald-400 hover:bg-emerald-500/20 active:scale-95"
             >
@@ -122,6 +123,7 @@ function Header() {
 
           <button
             type="button"
+            aria-label={t.aiBtnHeader}
             onClick={() => setIsAiOpen(true)}
             className="flex cursor-pointer items-center gap-1.5 rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-1.5 font-mono text-xs font-semibold text-sky-400 transition-all duration-200 hover:border-sky-400 hover:bg-sky-500/20 active:scale-95"
           >
@@ -131,6 +133,7 @@ function Header() {
 
           <button
             type="button"
+            aria-label={t.resetBtnHeader}
             onClick={() => setIsResetOpen(true)}
             className="flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-300 transition-all duration-200 hover:border-amber-500/50 hover:text-amber-400 active:scale-95"
           >

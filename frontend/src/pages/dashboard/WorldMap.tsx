@@ -26,10 +26,16 @@ export default function WorldMap() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-45 w-full flex-1 items-center justify-center rounded-xl border border-slate-800/60 bg-slate-900/20 backdrop-blur-md">
-        <div className="flex flex-col items-center justify-center gap-2 text-center">
-          <Radio className="h-5 w-5 animate-pulse text-emerald-500" />
-          <p className="font-mono text-xs text-slate-400">{t.mapLoading}</p>
+      <div className="flex h-full min-h-55 w-full flex-col justify-between rounded-xl border border-slate-800/60 bg-slate-900/20 p-4 backdrop-blur-md sm:p-5">
+        <div className="mb-3 flex h-5 shrink-0 items-center justify-between">
+          <div className="h-3.5 w-44 animate-pulse rounded bg-slate-800/80" />
+          <div className="h-3.5 w-24 animate-pulse rounded bg-slate-800/60" />
+        </div>
+        <div className="flex aspect-800/380 min-h-45 w-full flex-1 items-center justify-center rounded-lg border border-slate-800/50 bg-slate-950/20 sm:aspect-auto">
+          <div className="flex flex-col items-center justify-center gap-2 text-center">
+            <Radio className="h-5 w-5 animate-pulse text-emerald-500" />
+            <p className="font-mono text-xs text-slate-400">{t.mapLoading}</p>
+          </div>
         </div>
       </div>
     )
