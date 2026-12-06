@@ -23,8 +23,7 @@ RUN npm ci --omit=dev --prefer-offline --no-audit --legacy-peer-deps
 
 # Copy only the compiled JavaScript files and core environment configs from the builder stage
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/config ./config
 
 EXPOSE 5000
 # Run micro-optimized Node engine directly pointing to the accurate NestJS compiled entrypoint file
-CMD ["node", "dist/src/main.js"]
+CMD ["node", "dist/main.js"]
