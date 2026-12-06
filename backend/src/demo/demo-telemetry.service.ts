@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { UserRole } from '../schemas/user.schema.js'
+import { GEO_MAPPING } from '../config/constants.js'
 
 export interface CachedTaskSnapshot {
   _id: string
@@ -17,64 +18,59 @@ export interface CachedCertificateSnapshot {
   url: string
 }
 
+interface GeoCacheRegion {
+  id: string
+  name: string
+  sectionSlug: string
+  certSlug: string
+  completed: number
+  total: number
+  percentage: number
+  hasCertificate: boolean
+}
+
+interface GeoCache {
+  regions: Record<string, GeoCacheRegion>
+  globalFullStack: boolean
+  isSyncing: boolean
+  strictLessonProgress: boolean
+}
+
 @Injectable()
 export class DemoTelemetryService {
   // Initialize with actual production snapshot verified from freeCodeCamp
-  private geoCache: Record<string, any> = {
-    regions: {
-      europe: {
-        id: 'europe',
-        name: 'Europe',
-        completed: 154,
-        total: 1552,
-        percentage: 100,
-        hasCertificate: true,
-      },
-      asia: {
-        id: 'asia',
-        name: 'Asia',
-        completed: 223,
-        total: 1341,
-        percentage: 100,
-        hasCertificate: true,
-      },
-      africa: {
-        id: 'africa',
-        name: 'Africa',
-        completed: 372,
-        total: 524,
-        percentage: 71,
-        hasCertificate: false,
-      },
-      north_america: {
-        id: 'north_america',
-        name: 'North America',
-        completed: 0,
-        total: 578,
-        percentage: 0,
-        hasCertificate: false,
-      },
-      south_america: {
-        id: 'south_america',
-        name: 'South America',
-        completed: 5,
-        total: 64,
-        percentage: 8,
-        hasCertificate: false,
-      },
-      australia_oceania: {
-        id: 'australia_oceania',
-        name: 'Australia & Oceania',
-        completed: 0,
-        total: 111,
-        percentage: 0,
-        hasCertificate: false,
-      },
-    },
-    globalFullStack: false,
-    isSyncing: false,
-    strictLessonProgress: false,
-  }
+  private geoCache: GeoCache = (() => {
+    const demoProgress: Record<string, { completed: number; percentage: number; hasCertificate: boolean }> = {
+      europe: { completed: 154, percentage: 100, hasCertificate: true },
+      asia: { completed: 223, percentage: 100, hasCertificate: true },
+      africa: { completed: 372, percentage: 71, hasCertificate: false },
+      north_america: { completed: 0, percentage: 0, hasCertificate: false },
+      south_america: { completed: 5, percentage: 8, hasCertificate: false },
+      australia_oceania: { completed: 0, percentage: 0, hasCertificate: false },
+    }
+
+    const regions: Record<string, GeoCacheRegion> = {}
+    for (const [key, config] of Object.entries(GEO_MAPPING)) {
+      const progress = demoProgress[key]
+      regions[key] = {
+        id: config.id,
+        name: config.name,
+        sectionSlug: config.sectionSlug,
+        certSlug: config.certSlug,
+        completed: progress.completed,
+        total: config.maxLessons,
+        percentage: progress.percentage,
+        hasCertificate: progress.hasCertificate,
+      }
+    }
+
+    return {
+      regions,
+      globalFullStack: false,
+      isSyncing: false,
+      strictLessonProgress: false,
+    }
+  })()
 
   private certCache: CachedCertificateSnapshot[] = [
     {
@@ -209,7 +205,7 @@ export class DemoTelemetryService {
     }
   }
 
-  syncAdminGeoSnapshot(geoPayload: Record<string, any>): void {
+  syncAdminGeoSnapshot(geoPayload: GeoCache): void {
     if (geoPayload) {
       this.geoCache = geoPayload
     }

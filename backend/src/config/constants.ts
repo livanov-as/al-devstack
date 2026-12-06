@@ -8,7 +8,7 @@ export interface GeoRegionConfig {
 }
 
 // Strictly typed geographic registry mapped by key sections of freeCodeCamp v9
-export const GEO_MAPPING: Record<string, GeoRegionConfig> = {
+export const GEO_MAPPING = {
   europe: {
     id: 'europe',
     name: 'Europe',
@@ -20,21 +20,21 @@ export const GEO_MAPPING: Record<string, GeoRegionConfig> = {
     id: 'asia',
     name: 'Asia',
     sectionSlug: 'javascript-v9',
-    maxLessons: 1341,
+    maxLessons: 1405,
     certSlug: 'javascript-v9',
   },
   africa: {
     id: 'africa',
     name: 'Africa',
     sectionSlug: 'front-end-development-libraries-v9',
-    maxLessons: 524,
+    maxLessons: 528,
     certSlug: 'front-end-development-libraries-v9',
   },
   north_america: {
     id: 'north_america',
     name: 'North America',
     sectionSlug: 'python-v9',
-    maxLessons: 578,
+    maxLessons: 590,
     certSlug: 'python-v9',
   },
   south_america: {
@@ -51,6 +51,8 @@ export const GEO_MAPPING: Record<string, GeoRegionConfig> = {
     maxLessons: 111,
     certSlug: 'back-end-development-and-apis-v9',
   },
-}
+} as const satisfies Record<string, GeoRegionConfig>
+
+export type GeoRegionId = keyof typeof GEO_MAPPING
 
 export const GLOBAL_TRIGGER_SLUG: string = 'certified-full-stack-developer-curriculum'

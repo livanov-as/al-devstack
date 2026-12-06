@@ -112,7 +112,18 @@ Every push and pull request to `main` runs 3 parallel jobs in `.github/workflows
 
 ### 🗺️ Project Roadmap
 
-#### Completed Milestones
+#### Future Enhancements
+
+- [ ] **Single Source of Truth (`GEO_MAPPING`) & Strict TypeScript Refactoring**: Eliminate hardcoded lesson thresholds in `DemoTelemetryService` by deriving all metrics from `GEO_MAPPING` and replace remaining `any` annotations across frontend and backend with strict interfaces and DTOs.
+- [ ] **Persistent Redis Cache-Aside & Distributed Rate Limiter (Railway `$5/mo` Free Tier)**: Migrate in-memory GIS caches (`TTL: 7d` aligned with weekly cron + webhook invalidation), persistent `DEMO_USER` admin snapshots (no-TTL), and AI Interviewer daily quotas (`TTL: 24h`) to Redis with automatic RAM fallback.
+- [ ] **Admin Panel `INC / TOT` Mode Toggle & 7-Day Activity Sparkline**: Add `INCREMENTAL` / `TOTAL` parser mode selection for manual user syncs and compact 7-day activity sparklines in the cluster registry table.
+- [ ] **UI/UX Smooth Transitions & Polish**: Add smooth CSS fade-out transitions for the sync overlay, gentle GIS map reveal animations, and prevent table spinner flicker during cache flushes.
+
+<details>
+<summary>✅ Completed Milestones (Archive)</summary>
+
+<br>
+
 - [x] **Zero-Cost Cloud Architecture & Docker Orchestration**: Production deployment across Vercel, Railway, MongoDB Atlas, and GitHub Actions with dual `docker-compose` setups.
 - [x] **Full-Stack TypeScript & NestJS 10 Migration**: Strict typing across frontend and backend (`NestJS 10`, `Mongoose`, `React 19`, `Vite 8`, `Tailwind v4`).
 - [x] **Interactive OpenAPI Documentation**: Live Swagger sandbox mounted at `/api-docs`.
@@ -122,7 +133,4 @@ Every push and pull request to `main` runs 3 parallel jobs in `.github/workflows
 - [x] **Dual-Mode AI Agents**: Local Ollama + OpenRouter Free gateway powering the bilingual AI Tech Interviewer, AI Task Enricher, and Self-Healing Playwright Parser.
 - [x] **Automated CI & Security Hardening**: 21/21 unit/component tests in GitHub Actions, `vite-plugin-pwa`, full `A11Y` compliance, and strict `CSP` / `COOP` / `XFO` headers.
 
-#### Future Enhancements
-- [ ] **Strict TypeScript Refactoring (Zero-`any` Elimination)**: Replace remaining `any` type annotations across frontend and backend with strict interfaces and DTOs.
-- [ ] **Admin Panel `INC / TOT` Mode Toggle & 7-Day Activity Sparkline**: Add `INCREMENTAL` / `TOTAL` parser mode selection for manual user syncs and compact 7-day activity sparklines in the cluster registry table.
-- [ ] **UI/UX Smooth Transitions & Polish**: Add smooth CSS fade-out transitions for the sync overlay, gentle GIS map reveal animations, and prevent table spinner flicker during cache flushes.
+</details>

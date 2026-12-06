@@ -15,7 +15,7 @@ import {
   CertificateDocument,
 } from './schemas/certificate.schema.js'
 import { Progress, ProgressDocument } from './schemas/progress.schema.js'
-import { GEO_MAPPING, GLOBAL_TRIGGER_SLUG } from '../config/constants.js'
+import { GEO_MAPPING, GLOBAL_TRIGGER_SLUG, GeoRegionId } from './config/constants.js'
 import { ProgressGateway } from './progress/progress.gateway.js'
 import { User, UserDocument, UserRole } from './schemas/user.schema.js'
 import { DemoTelemetryService } from './demo/demo-telemetry.service.js'
@@ -365,7 +365,7 @@ export class AppService implements OnModuleInit {
     const filter: Record<string, any> = { username }
 
     if (normalizedRegion !== 'all') {
-      const regionConfig = GEO_MAPPING[normalizedRegion]
+      const regionConfig = GEO_MAPPING[normalizedRegion as GeoRegionId]
       if (!regionConfig) {
         throw new BadRequestException(`Invalid geographical region identifier: "${normalizedRegion}"`)
       }
