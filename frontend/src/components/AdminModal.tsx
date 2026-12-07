@@ -161,8 +161,10 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
 
       await queryClient.invalidateQueries({ queryKey: ['geo-stats'] })
       setFeedbackMsg(t.adminCacheFlushedMsg)
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to flush GIS cache.')
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Failed to flush GIS cache.',
+      )
     } finally {
       setIsFlushing(false)
     }
@@ -198,9 +200,11 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
         [targetUsername]: Date.now(),
       }))
       setFeedbackMsg(`${t.adminSyncDispatchedMsg} "${targetUsername}".`)
-    } catch (err: any) {
+    } catch (err: unknown) {
       delete baselineCountsRef.current[targetUsername]
-      setErrorMsg(err.message || 'Failed to dispatch parser sync.')
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Failed to dispatch parser sync.',
+      )
     } finally {
       setBusyUser(null)
     }
@@ -232,8 +236,10 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
       }
 
       await refetch()
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to update user role.')
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Failed to update user role.',
+      )
     } finally {
       setBusyUser(null)
     }
@@ -267,8 +273,8 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
       }
 
       await refetch()
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to delete user.')
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to delete user.')
     } finally {
       setBusyUser(null)
     }

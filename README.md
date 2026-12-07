@@ -120,7 +120,7 @@ Every push and pull request to `main` runs 3 parallel jobs in `.github/workflows
 - [ ] **UI/UX Smooth Transitions & Polish**: Add smooth CSS fade-out transitions for the sync overlay, gentle GIS map reveal animations, and prevent table spinner flicker during cache flushes.
 
 <details>
-<summary>✅ Completed Milestones (Archive)</summary>
+<summary>✅ <strong>Completed Milestones (Archive)</strong></summary>
 
 <br>
 

@@ -33,8 +33,10 @@ export default function AuthForm() {
       } else {
         await register(username.trim(), password.trim())
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Authentication sequence failed.')
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Authentication sequence failed.',
+      )
       setIsSubmitting(false)
     }
   }
@@ -46,8 +48,10 @@ export default function AuthForm() {
     setIsSubmitting(true)
     try {
       await loginAsDemo()
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Demo initialization failed.')
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Demo initialization failed.',
+      )
       setIsSubmitting(false)
     }
   }

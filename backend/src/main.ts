@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import type { Request, Response, NextFunction } from 'express';
 import { AppModule } from './app.module.js';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -14,10 +15,10 @@ async function bootstrap() {
   const PORT = process.env.PORT || 5000;
 
   // Zero-Dependency High-Performance HTTP Cookie Parser Middleware Integration
-  app.use((req: any, res: any, next: any) => {
+  app.use((req: Request, _res: Response, next: NextFunction) => {
     req.cookies = {};
     const rawCookies = req.headers.cookie;
-    
+
     if (rawCookies) {
       rawCookies.split(';').forEach((cookie: string) => {
         const parts = cookie.split('=');

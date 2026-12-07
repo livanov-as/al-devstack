@@ -1,4 +1,4 @@
-import { KeyboardEvent } from 'react'
+import { ComponentProps, FocusEvent, KeyboardEvent, MouseEvent } from 'react'
 import {
   ComposableMap,
   Geographies,
@@ -8,7 +8,11 @@ import {
 import * as d3Scale from 'd3-scale'
 import geoData from '../../../assets/continents-optimized.json'
 import TrophyMarker from '../../../components/TrophyMarker'
-import { continentCenters, IGisData } from '../hooks/useWorldMap'
+import {
+  continentCenters,
+  IGisData,
+  RegionInteractionEvent,
+} from '../hooks/useWorldMap'
 
 interface MapCanvasProps {
   gisData: IGisData
@@ -17,7 +21,7 @@ interface MapCanvasProps {
     blurValue: number
     opacityValue: number
   }
-  handleRegionTrigger: (regionId: string, e?: any) => void
+  handleRegionTrigger: (regionId: string, e?: RegionInteractionEvent) => void
   handleRegionLeave: () => void
   handleKeyDown: (regionId: string, e: KeyboardEvent<SVGPathElement>) => void
 }
@@ -54,7 +58,7 @@ export default function MapCanvas({
           scale: 140,
           center: [0, 0],
           translate: [400, 185],
-        } as any
+        } as unknown as ComponentProps<typeof ComposableMap>['projectionConfig']
       }
       width={800}
       height={380}
@@ -85,18 +89,20 @@ export default function MapCanvas({
                   key={geo.rsmKey}
                   geography={geo}
                   aria-label={ariaLabel}
-                  onMouseEnter={(e: any) =>
+                  onMouseEnter={(e: MouseEvent<SVGPathElement>) =>
                     regionId && handleRegionTrigger(regionId, e)
                   }
                   onMouseLeave={handleRegionLeave}
-                  onClick={(e: any) =>
+                  onClick={(e: MouseEvent<SVGPathElement>) =>
                     regionId && handleRegionTrigger(regionId, e)
                   }
-                  onFocus={(e: any) =>
+                  onFocus={(e: FocusEvent<SVGPathElement>) =>
                     regionId && handleRegionTrigger(regionId, e)
                   }
                   onBlur={handleRegionLeave}
-                  onKeyDown={(e: any) => regionId && handleKeyDown(regionId, e)}
+                  onKeyDown={(e: KeyboardEvent<SVGPathElement>) =>
+                    regionId && handleKeyDown(regionId, e)
+                  }
                   tabIndex={regionId ? 0 : -1}
                   role={regionId ? 'button' : undefined}
                   className="focus:outline-none focus-visible:drop-shadow-[0_0_8px_rgba(16,185,129,0.6)] focus-visible:filter"
@@ -151,14 +157,21 @@ export default function MapCanvas({
           onClick={(e) => handleRegionTrigger('secret_island', e)}
           onFocus={(e) => handleRegionTrigger('secret_island', e)}
           onBlur={handleRegionLeave}
-          onKeyDown={(e: any) => handleKeyDown('secret_island', e)}
+          onKeyDown={(e) => handleKeyDown('secret_island', e)}
         />
 
         {continentCenters.map((center) => {
           const targetRegion = regions[center.id]
           if (!targetRegion || !targetRegion.hasCertificate) return null
           return (
-            <Marker key={center.id} coordinates={center.coordinates as any}>
+            <Marker
+              key={center.id}
+              coordinates={
+                center.coordinates as unknown as ComponentProps<
+                  typeof Marker
+                >['coordinates']
+              }
+            >
               <TrophyMarker />
             </Marker>
           )

@@ -239,8 +239,12 @@ export default function AiInterviewerModal({
       setActivePresetTurn(data.presetTurn)
       setLiveQuestionText(data.question || '')
       setIsCompleted(Boolean(data.isCompleted))
-    } catch (err: any) {
-      setErrorMsg(err.message || 'AI Interviewer service unavailable.')
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'AI Interviewer service unavailable.',
+      )
     } finally {
       setIsLoading(false)
     }
@@ -311,8 +315,12 @@ export default function AiInterviewerModal({
       )
       setLiveQuestionText(data.question || '')
       setIsCompleted(Boolean(data.isCompleted))
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to submit interview response.')
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Failed to submit interview response.',
+      )
     } finally {
       setIsLoading(false)
     }

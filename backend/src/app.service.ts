@@ -9,22 +9,35 @@ import {
   OnModuleInit,
 } from '@nestjs/common'
 import { InjectModel } from '@nestjs/mongoose'
-import { Model } from 'mongoose'
+import { Model, PipelineStage, Types } from 'mongoose'
 import {
   Certificate,
   CertificateDocument,
 } from './schemas/certificate.schema.js'
 import { Progress, ProgressDocument } from './schemas/progress.schema.js'
-import { GEO_MAPPING, GLOBAL_TRIGGER_SLUG, GeoRegionId } from './config/constants.js'
+import {
+  GEO_MAPPING,
+  GLOBAL_TRIGGER_SLUG,
+  GeoRegionId,
+  GeoStatsPayload,
+  RegionProgressStats,
+} from './config/constants.js'
 import { ProgressGateway } from './progress/progress.gateway.js'
 import { User, UserDocument, UserRole } from './schemas/user.schema.js'
 import { DemoTelemetryService } from './demo/demo-telemetry.service.js'
 import { AiService } from './ai/ai.service.js'
 
+interface EnrichableTask {
+  _id?: Types.ObjectId | string
+  task_name: string
+  category: string
+  tags?: string[]
+}
+
 @Injectable()
 export class AppService implements OnModuleInit {
   private readonly logger = new Logger(AppService.name)
-  private geoStatsCache: Record<string, any> = {}
+  private geoStatsCache: Record<string, GeoStatsPayload> = {}
   private readonly enrichingTaskIds = new Set<string>()
 
   constructor(
@@ -111,7 +124,7 @@ export class AppService implements OnModuleInit {
   /**
    * Lazily enriches up to 3 un-tagged progress documents in the background via the concurrency:1 AI queue.
    */
-  private enrichUnprocessedTasksInBackground(tasks: any[]): void {
+  private enrichUnprocessedTasksInBackground(tasks: EnrichableTask[]): void {
     const unenriched = tasks
       .filter(
         (t) =>
@@ -232,7 +245,10 @@ export class AppService implements OnModuleInit {
    * Aggregates freeCodeCamp v9 progress statistics mapped by geographical regions.
    * Isolates demo users strictly to RAM and flags initial empty states with isSyncing: true.
    */
-  async getGeoStats(username: string, role?: UserRole): Promise<{ data: any; cacheHit: boolean }> {
+  async getGeoStats(
+    username: string,
+    role?: UserRole,
+  ): Promise<{ data: GeoStatsPayload; cacheHit: boolean }> {
     if (this.isDemoProfile(username, role)) {
       return this.demoTelemetryService.getGeoStats(this.geoStatsCache['livanov-as'])
     }
@@ -256,7 +272,7 @@ export class AppService implements OnModuleInit {
       const earnedCertSlugs = new Set(certsList.map((c) => c.slug))
       const hasGlobalFullStack = earnedCertSlugs.has(GLOBAL_TRIGGER_SLUG)
 
-      const facetPipeline: Record<string, any[]> = {}
+      const facetPipeline: Record<string, PipelineStage.FacetPipelineStage[]> = {}
       for (const [key, config] of Object.entries(GEO_MAPPING)) {
         facetPipeline[key] = [
           {
@@ -276,7 +292,7 @@ export class AppService implements OnModuleInit {
       ])
 
       let totalCompletedAcrossRegions = 0
-      const stats: Record<string, any> = {}
+      const stats: Record<string, RegionProgressStats> = {}
 
       for (const [key, config] of Object.entries(GEO_MAPPING)) {
         const dbFacetRows = aggregationResult && aggregationResult[key]
@@ -316,7 +332,7 @@ export class AppService implements OnModuleInit {
         )
       }
 
-      const compiledPayload = {
+      const compiledPayload: GeoStatsPayload = {
         regions: stats,
         globalFullStack: hasGlobalFullStack,
         isSyncing,
@@ -362,7 +378,7 @@ export class AppService implements OnModuleInit {
     regionId?: string,
   ): Promise<{ success: boolean; deletedCount: number; regionId: string }> {
     const normalizedRegion = regionId && regionId.trim() !== '' ? regionId.trim() : 'all'
-    const filter: Record<string, any> = { username }
+    const filter: { username: string; category?: string } = { username }
 
     if (normalizedRegion !== 'all') {
       const regionConfig = GEO_MAPPING[normalizedRegion as GeoRegionId]

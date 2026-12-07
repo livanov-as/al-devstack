@@ -1,15 +1,35 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
+import type { Model } from 'mongoose'
 import { AppService } from './app.service.js'
 import { DemoTelemetryService } from './demo/demo-telemetry.service.js'
-import { UserRole } from './schemas/user.schema.js'
+import type { ProgressGateway } from './progress/progress.gateway.js'
+import type { AiService } from './ai/ai.service.js'
+import type { CertificateDocument } from './schemas/certificate.schema.js'
+import type { ProgressDocument } from './schemas/progress.schema.js'
+import { UserRole, type UserDocument } from './schemas/user.schema.js'
+
+interface MockCertModel {
+  find: Mock
+}
+
+interface MockProgressModel {
+  ensureIndexes: Mock
+  aggregate: Mock
+  deleteMany: Mock
+}
+
+interface MockUserModel {
+  findOne: Mock
+  updateOne: Mock
+}
 
 describe('AppService', () => {
   let appService: AppService
   let demoTelemetryService: DemoTelemetryService
-  let mockCertModel: any
-  let mockProgressModel: any
-  let mockUserModel: any
-  let mockGateway: any
+  let mockCertModel: MockCertModel
+  let mockProgressModel: MockProgressModel
+  let mockUserModel: MockUserModel
+  let mockGateway: { notifyTelemetryUpdated: Mock }
 
   beforeEach(() => {
     demoTelemetryService = new DemoTelemetryService()
@@ -48,12 +68,12 @@ describe('AppService', () => {
     }
 
     appService = new AppService(
-      mockCertModel,
-      mockProgressModel,
-      mockUserModel,
-      mockGateway,
+      mockCertModel as unknown as Model<CertificateDocument>,
+      mockProgressModel as unknown as Model<ProgressDocument>,
+      mockUserModel as unknown as Model<UserDocument>,
+      mockGateway as unknown as ProgressGateway,
       demoTelemetryService,
-      mockAiService as any,
+      mockAiService as unknown as AiService,
     )
   })
 

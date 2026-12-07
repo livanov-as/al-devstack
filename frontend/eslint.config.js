@@ -37,7 +37,7 @@ export default tseslint.config(
         { varsIgnorePattern: '^[A-Z_]' },
       ],
       // Allow explicit any where architectural boundaries enforce it (e.g., config types fallback)
-      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-explicit-any': 'error',
     },
   },
 )

@@ -29,6 +29,22 @@ export interface InterviewResponse {
   remainingLiveQuota?: number
 }
 
+interface LlmChatCompletionRequest {
+  model: string
+  messages: Array<{ role: 'system' | 'user'; content: string }>
+  temperature: number
+  keep_alive?: number
+  options?: { num_ctx: number }
+}
+
+interface LlmChatCompletionResponse {
+  choices?: Array<{
+    message?: {
+      content?: string
+    }
+  }>
+}
+
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name)
@@ -72,7 +88,7 @@ export class AiService {
 
       /* eslint-disable no-await-in-loop */
       for (const model of models) {
-        const body: Record<string, any> = {
+        const body: LlmChatCompletionRequest = {
           model,
           messages: [
             { role: 'system', content: systemPrompt },
@@ -108,7 +124,7 @@ export class AiService {
             continue
           }
 
-          const json = (await response.json()) as any
+          const json = (await response.json()) as LlmChatCompletionResponse
           const content = json?.choices?.[0]?.message?.content?.trim()
           if (content) return content
         } catch (err) {
@@ -118,7 +134,7 @@ export class AiService {
         }
       }
       /* eslint-enable no-await-in-loop */
-      
+
       throw new HttpException(
         'AI Gateway unavailable: All configured LLM endpoints failed to respond',
         HttpStatus.BAD_GATEWAY,

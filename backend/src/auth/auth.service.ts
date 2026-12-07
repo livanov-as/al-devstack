@@ -18,7 +18,7 @@ import { User, UserDocument, UserRole } from '../schemas/user.schema.js'
 import { Progress, ProgressDocument } from '../schemas/progress.schema.js'
 import { Certificate, CertificateDocument } from '../schemas/certificate.schema.js'
 import { AuthCredentialsDto } from './dto/auth-credentials.dto.js'
-import { CryptoService } from './crypto.service.js'
+import { CryptoService, JwtPayload } from './crypto.service.js'
 import { AppService } from '../app.service.js'
 import { DemoTelemetryService } from '../demo/demo-telemetry.service.js'
 
@@ -253,7 +253,7 @@ export class AuthService implements OnModuleInit {
   /**
    * Proxy validation call directly executing underlying verification mechanics of CryptoService layer.
    */
-  verifyJwt(token: string): Record<string, any> | null {
+  verifyJwt(token: string): JwtPayload | null {
     return this.cryptoService.verifyJwt(token)
   }
 

@@ -1,12 +1,13 @@
 import { X } from 'lucide-react'
 import { ITooltipState, IGisData } from '../hooks/useWorldMap'
+import { TranslationKeys } from '../../../context/translations'
 
 interface MapTooltipProps {
   tooltip: ITooltipState
   closeTooltip: () => void
   gisData: IGisData
   earnedCertsCount: number
-  t: Record<string, any>
+  t: TranslationKeys
 }
 
 export default function MapTooltip({
@@ -36,7 +37,8 @@ export default function MapTooltip({
 
     const r = gisData?.regions?.[regionId]
     if (!r) return null
-    const tech = t[`region_${r.id}`] || ''
+    const regionKey = `region_${r.id}` as keyof TranslationKeys
+    const tech = t[regionKey] || ''
 
     return (
       <div className="font-mono text-[11px] tracking-wide text-slate-200">

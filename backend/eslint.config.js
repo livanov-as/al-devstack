@@ -1,6 +1,6 @@
 import js from '@eslint/js';
 import globals from 'globals';
-import tsParser from '@typescript-eslint/parser';
+import tseslint from 'typescript-eslint';
 
 /** @type {import('eslint').Linter.Config[]} */
 export default [
@@ -12,16 +12,20 @@ export default [
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
-      parser: tsParser,
+      parser: tseslint.parser,
       globals: {
         ...globals.node,
       },
+    },
+    plugins: {
+      '@typescript-eslint': tseslint.plugin,
     },
     rules: {
       ...js.configs.recommended.rules,
       // Architectural health rule: prevent dropping async tracking contexts in database pipelines
       'no-async-promise-executor': 'error',
       'no-await-in-loop': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
       // Safe fallback for TypeScript variables check override
       'no-unused-vars': 'off',
     },

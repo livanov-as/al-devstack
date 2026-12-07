@@ -39,3 +39,4 @@ fcc_prod_snapshot.json
 # === AI Context & Temporary Files ===
 repomix-output.*
 frontend/src/assets/continents-context.json
+.kilo/

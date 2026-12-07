@@ -1,11 +1,12 @@
 import { X } from 'lucide-react'
 import { useEscapeKey } from '../../../hooks/useEscapeKey'
+import { TranslationKeys } from '../../../context/translations'
 
 interface MapLegendProps {
   isOpen: boolean
   setIsOpen: (isOpen: boolean) => void
   globalFullStack: boolean
-  t: Record<string, any>
+  t: TranslationKeys
 }
 
 export default function MapLegend({

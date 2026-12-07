@@ -1,4 +1,11 @@
-import { useState, useMemo, useRef, MouseEvent, KeyboardEvent } from 'react'
+import {
+  useState,
+  useMemo,
+  useRef,
+  MouseEvent,
+  KeyboardEvent,
+  FocusEvent,
+} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLanguage } from '../../../hooks/useLanguage'
 import { API_BASE_URL } from '../../../config'
@@ -6,6 +13,8 @@ import { API_BASE_URL } from '../../../config'
 export interface IRegionStats {
   id: string
   name: string
+  completed: number
+  total: number
   percentage: number
   hasCertificate: boolean
 }
@@ -14,6 +23,7 @@ export interface IGisData {
   regions: Record<string, IRegionStats>
   globalFullStack: boolean
   isSyncing?: boolean
+  strictLessonProgress?: boolean
 }
 
 export interface ITooltipState {
@@ -24,6 +34,11 @@ export interface ITooltipState {
   isMobileModal: boolean
   isHoveredByMouse: boolean
 }
+
+export type RegionInteractionEvent =
+  | MouseEvent<SVGPathElement>
+  | KeyboardEvent<SVGPathElement>
+  | FocusEvent<SVGPathElement>
 
 export const continentCenters = [
   { id: 'north_america', coordinates: [-100, 45], name: 'North America' },
@@ -103,16 +118,20 @@ export function useWorldMap() {
     }))
   }
 
-  const handleRegionTrigger = (regionId: string, e?: any) => {
+  const handleRegionTrigger = (
+    regionId: string,
+    e?: RegionInteractionEvent,
+  ) => {
     if (e) {
       if (typeof e.stopPropagation === 'function') e.stopPropagation()
       if (typeof e.preventDefault === 'function') e.preventDefault()
     }
 
-    const isKeyboardFocus =
-      e && e.type === 'focus' && (!e.pointerType || e.pointerType === '')
+    const pointerType =
+      e && 'pointerType' in e ? String(e.pointerType ?? '') : ''
+    const isKeyboardFocus = e?.type === 'focus' && pointerType === ''
     const isDesktop = window.innerWidth >= 1280
-    const isMouseEnter = e && e.type === 'mouseenter'
+    const isMouseEnter = e?.type === 'mouseenter'
 
     // Ignore hover events on narrow viewports so closing the modal doesn't immediately re-trigger it
     if (isMouseEnter && !isDesktop) {
@@ -120,9 +139,9 @@ export function useWorldMap() {
     }
 
     const shouldUseMobileModal =
-      e &&
-      (e.pointerType === 'touch' ||
-        (e.type === 'click' && !isDesktop) ||
+      Boolean(e) &&
+      (pointerType === 'touch' ||
+        (e?.type === 'click' && !isDesktop) ||
         (!isDesktop && isKeyboardFocus) ||
         window.innerWidth < 1280)
 

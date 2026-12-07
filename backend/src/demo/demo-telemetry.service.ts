@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { UserRole } from '../schemas/user.schema.js'
-import { GEO_MAPPING } from '../config/constants.js'
+import {
+  GEO_MAPPING,
+  GeoStatsPayload,
+  RegionProgressStats,
+} from '../config/constants.js'
 
 export interface CachedTaskSnapshot {
   _id: string
@@ -18,28 +22,10 @@ export interface CachedCertificateSnapshot {
   url: string
 }
 
-interface GeoCacheRegion {
-  id: string
-  name: string
-  sectionSlug: string
-  certSlug: string
-  completed: number
-  total: number
-  percentage: number
-  hasCertificate: boolean
-}
-
-interface GeoCache {
-  regions: Record<string, GeoCacheRegion>
-  globalFullStack: boolean
-  isSyncing: boolean
-  strictLessonProgress: boolean
-}
-
 @Injectable()
 export class DemoTelemetryService {
   // Initialize with actual production snapshot verified from freeCodeCamp
-  private geoCache: GeoCache = (() => {
+  private geoCache: GeoStatsPayload = (() => {
     const demoProgress: Record<string, { completed: number; percentage: number; hasCertificate: boolean }> = {
       europe: { completed: 154, percentage: 100, hasCertificate: true },
       asia: { completed: 223, percentage: 100, hasCertificate: true },
@@ -49,7 +35,7 @@ export class DemoTelemetryService {
       australia_oceania: { completed: 0, percentage: 0, hasCertificate: false },
     }
 
-    const regions: Record<string, GeoCacheRegion> = {}
+    const regions: Record<string, RegionProgressStats> = {}
     for (const [key, config] of Object.entries(GEO_MAPPING)) {
       const progress = demoProgress[key]
       regions[key] = {
@@ -175,8 +161,8 @@ export class DemoTelemetryService {
     return this.certCache
   }
 
-  getGeoStats(liveAdminSnapshot?: Record<string, any>): {
-    data: Record<string, any>
+  getGeoStats(liveAdminSnapshot?: GeoStatsPayload): {
+    data: GeoStatsPayload
     cacheHit: boolean
   } {
     const baseSnapshot = liveAdminSnapshot || this.geoCache
@@ -205,7 +191,7 @@ export class DemoTelemetryService {
     }
   }
 
-  syncAdminGeoSnapshot(geoPayload: GeoCache): void {
+  syncAdminGeoSnapshot(geoPayload: GeoStatsPayload): void {
     if (geoPayload) {
       this.geoCache = geoPayload
     }

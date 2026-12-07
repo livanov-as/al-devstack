@@ -7,6 +7,24 @@ export interface GeoRegionConfig {
   certSlug: string
 }
 
+export interface RegionProgressStats {
+  id: string
+  name: string
+  completed: number
+  total: number
+  percentage: number
+  hasCertificate: boolean
+  sectionSlug?: string
+  certSlug?: string
+}
+
+export interface GeoStatsPayload {
+  regions: Record<string, RegionProgressStats>
+  globalFullStack: boolean
+  isSyncing: boolean
+  strictLessonProgress: boolean
+}
+
 // Strictly typed geographic registry mapped by key sections of freeCodeCamp v9
 export const GEO_MAPPING = {
   europe: {

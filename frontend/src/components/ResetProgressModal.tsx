@@ -11,7 +11,8 @@ import {
 import { UserRole } from '../context/AuthContext'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
-import { IGisData } from '../pages/dashboard/hooks/useWorldMap'
+import { TranslationKeys } from '../context/translations'
+import { IGisData, IRegionStats } from '../pages/dashboard/hooks/useWorldMap'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { API_BASE_URL } from '../config'
 
@@ -20,7 +21,13 @@ interface ResetProgressModalProps {
   onClose: () => void
 }
 
-const SECTOR_OPTIONS = [
+interface SectorOption {
+  id: string
+  labelKey?: keyof TranslationKeys
+  name?: string
+}
+
+const SECTOR_OPTIONS: SectorOption[] = [
   { id: 'all', labelKey: 'resetSectorAll' },
   { id: 'europe', name: 'Europe' },
   { id: 'asia', name: 'Asia' },
@@ -85,13 +92,10 @@ export default function ResetProgressModal({
     // Sandbox FinOps Mode: recalculate map percentages locally in RAM without Atlas mutations
     if (isDemo) {
       setStrictMode(nextValue)
-      queryClient.setQueryData<any>(['geo-stats'], (prev: any) => {
+      queryClient.setQueryData<IGisData>(['geo-stats'], (prev) => {
         if (!prev || !prev.regions) return prev
-        const updatedRegions: Record<string, any> = {}
-        for (const [key, region] of Object.entries(prev.regions) as [
-          string,
-          any,
-        ][]) {
+        const updatedRegions: Record<string, IRegionStats> = {}
+        for (const [key, region] of Object.entries(prev.regions)) {
           let percentage = 0
           if (region.hasCertificate && !nextValue) {
             percentage = 100
@@ -133,8 +137,10 @@ export default function ResetProgressModal({
 
       setStrictMode(nextValue)
       await queryClient.invalidateQueries({ queryKey: ['geo-stats'] })
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Strict mode toggle failed.')
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Strict mode toggle failed.',
+      )
     } finally {
       setIsTogglingStrict(false)
     }
@@ -171,8 +177,12 @@ export default function ResetProgressModal({
       window.setTimeout(() => {
         onClose()
       }, 1100)
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to reset telemetry records.')
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Failed to reset telemetry records.',
+      )
     } finally {
       setIsResetting(false)
     }
