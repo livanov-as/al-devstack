@@ -21,6 +21,7 @@ import { AuthCredentialsDto } from './dto/auth-credentials.dto.js'
 import { CryptoService, JwtPayload } from './crypto.service.js'
 import { AppService } from '../app.service.js'
 import { DemoTelemetryService } from '../demo/demo-telemetry.service.js'
+import { RedisCacheService } from '../cache/redis-cache.service.js'
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -36,6 +37,7 @@ export class AuthService implements OnModuleInit {
     private readonly appService: AppService,
     @Inject(forwardRef(() => DemoTelemetryService))
     private readonly demoTelemetryService: DemoTelemetryService,
+    private readonly redisCache: RedisCacheService,
   ) {}
 
   /**
@@ -270,7 +272,10 @@ export class AuthService implements OnModuleInit {
    */
   async getAdminUsersTelemetry(operatorRole: UserRole) {
     if (operatorRole === UserRole.DEMO_USER) {
-      return this.demoTelemetryService.getAdminUsersTelemetry()
+      return { 
+        ...this.demoTelemetryService.getAdminUsersTelemetry(),
+         redisStatus: this.redisCache.getStatus(),
+      }
     }
     
     try {
@@ -312,6 +317,7 @@ export class AuthService implements OnModuleInit {
           clusterStatus: 'CONNECTED',
         },
         users: enrichedUsers,
+        redisStatus: this.redisCache.getStatus(),
       }
     } catch (error) {
       this.logger.error(`Failed to compile Admin FinOps telemetry: ${(error as Error).message}`)
@@ -356,7 +362,7 @@ export class AuthService implements OnModuleInit {
       await this.userModel.deleteOne({ _id: targetUser._id }).session(session)
 
       await session.commitTransaction()
-      this.appService.evictUserGeoCache(targetUsername)
+      await this.appService.evictUserGeoCache(targetUsername)
       this.logger.log(`Admin Cascade Delete: User "${targetUsername}" purged by "${operatorUsername}".`)
 
       return {

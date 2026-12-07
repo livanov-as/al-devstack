@@ -1,10 +1,11 @@
-import { AiModule } from './ai/ai.module.js';
 import { Module, NestModule, MiddlewareConsumer, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Certificate, CertificateSchema } from './schemas/certificate.schema.js';
 import { Progress, ProgressSchema } from './schemas/progress.schema.js';
 import { User, UserSchema } from './schemas/user.schema.js';
+import { AiModule } from './ai/ai.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CacheModule } from './cache/cache.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ProgressGateway } from './progress/progress.gateway.js';
@@ -21,6 +22,7 @@ if (!process.env.MONGO_URI) {
   imports: [
     // Automated MongoDB infrastructure connectivity management layer
     MongooseModule.forRoot(process.env.MONGO_URI || ''),
+    CacheModule,
     
     // Bind data schemas explicitly to the active DI container scope
     MongooseModule.forFeature([

@@ -7,6 +7,7 @@ import type { AiService } from './ai/ai.service.js'
 import type { CertificateDocument } from './schemas/certificate.schema.js'
 import type { ProgressDocument } from './schemas/progress.schema.js'
 import { UserRole, type UserDocument } from './schemas/user.schema.js'
+import { RedisCacheService } from './cache/redis-cache.service.js'
 
 interface MockCertModel {
   find: Mock
@@ -25,6 +26,7 @@ interface MockUserModel {
 
 describe('AppService', () => {
   let appService: AppService
+  let redisCache: RedisCacheService
   let demoTelemetryService: DemoTelemetryService
   let mockCertModel: MockCertModel
   let mockProgressModel: MockProgressModel
@@ -32,7 +34,8 @@ describe('AppService', () => {
   let mockGateway: { notifyTelemetryUpdated: Mock }
 
   beforeEach(() => {
-    demoTelemetryService = new DemoTelemetryService()
+    redisCache = new RedisCacheService()
+    demoTelemetryService = new DemoTelemetryService(redisCache)
 
     mockCertModel = {
       find: vi.fn().mockReturnValue({
@@ -73,6 +76,7 @@ describe('AppService', () => {
       mockUserModel as unknown as Model<UserDocument>,
       mockGateway as unknown as ProgressGateway,
       demoTelemetryService,
+      redisCache,
       mockAiService as unknown as AiService,
     )
   })
@@ -105,7 +109,7 @@ describe('AppService', () => {
     expect(cachedRes.cacheHit).toBe(true)
 
     // 2. Strict mode (strictLessonProgress = true): calculates 155 / 1552 = 10%
-    appService.evictUserGeoCache('alice-dev')
+   await appService.evictUserGeoCache('alice-dev')
     mockUserModel.findOne.mockReturnValue({
       select: vi.fn().mockReturnValue({
         lean: vi.fn().mockResolvedValue({

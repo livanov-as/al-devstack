@@ -90,6 +90,7 @@ export interface TranslationKeys {
   adminProgressDocsLabel: string
   adminCertDocsLabel: string
   adminClusterStatusLabel: string
+  adminRedisStatusLabel: string
   adminFlushCacheBtn: string
   adminFlushingCacheBtn: string
   adminCacheFlushedMsg: string
@@ -258,6 +259,7 @@ export const translations: Record<string, TranslationKeys> = {
     adminProgressDocsLabel: 'Progress Docs',
     adminCertDocsLabel: 'Certificates',
     adminClusterStatusLabel: 'Atlas Cluster',
+    adminRedisStatusLabel: 'Redis Cache',
     adminFlushCacheBtn: 'Flush GIS Cache',
     adminFlushingCacheBtn: 'Flushing...',
     adminCacheFlushedMsg:
@@ -435,6 +437,7 @@ export const translations: Record<string, TranslationKeys> = {
     adminProgressDocsLabel: 'Задач в БД',
     adminCertDocsLabel: 'Сертификатов',
     adminClusterStatusLabel: 'Кластер Atlas',
+    adminRedisStatusLabel: 'Кэш Redis',
     adminFlushCacheBtn: 'Сбросить кэш ГИС',
     adminFlushingCacheBtn: 'Сброс кэша...',
     adminCacheFlushedMsg: 'Кэш ГИС-карты в памяти сброшен для всех сессий.',

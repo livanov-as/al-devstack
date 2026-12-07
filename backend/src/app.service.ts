@@ -26,6 +26,10 @@ import { ProgressGateway } from './progress/progress.gateway.js'
 import { User, UserDocument, UserRole } from './schemas/user.schema.js'
 import { DemoTelemetryService } from './demo/demo-telemetry.service.js'
 import { AiService } from './ai/ai.service.js'
+import { RedisCacheService } from './cache/redis-cache.service.js'
+
+const GEO_CACHE_PREFIX = 'geo:stats:'
+const GEO_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60 // 7 days aligned with weekly parser cron
 
 interface EnrichableTask {
   _id?: Types.ObjectId | string
@@ -37,7 +41,6 @@ interface EnrichableTask {
 @Injectable()
 export class AppService implements OnModuleInit {
   private readonly logger = new Logger(AppService.name)
-  private geoStatsCache: Record<string, GeoStatsPayload> = {}
   private readonly enrichingTaskIds = new Set<string>()
 
   constructor(
@@ -49,6 +52,7 @@ export class AppService implements OnModuleInit {
     private userModel: Model<UserDocument>,
     private readonly progressGateway: ProgressGateway,
     private readonly demoTelemetryService: DemoTelemetryService,
+    private readonly redisCache: RedisCacheService,
     @Inject(forwardRef(() => AiService))
     private readonly aiService: AiService,
   ) {}
@@ -184,7 +188,7 @@ export class AppService implements OnModuleInit {
 
       // Learning Layer: Update adaptive memory storage based on live admin progress trace loops
       if (username === 'livanov-as' && tasksList && tasksList.length > 0) {
-        this.demoTelemetryService.syncAdminTasksSnapshot(
+        await this.demoTelemetryService.syncAdminTasksSnapshot(
           tasksList.map((task) => ({
             _id: String(task._id),
             task_name: task.task_name,
@@ -223,7 +227,7 @@ export class AppService implements OnModuleInit {
 
       // Learning Layer: Update persistent certificate schemas if the live dataset changes
       if (username === 'livanov-as' && certsList && certsList.length > 0) {
-        this.demoTelemetryService.syncAdminCertificatesSnapshot(
+        await this.demoTelemetryService.syncAdminCertificatesSnapshot(
           certsList.map((c) => ({
             slug: c.slug,
             title: c.title,
@@ -250,12 +254,15 @@ export class AppService implements OnModuleInit {
     role?: UserRole,
   ): Promise<{ data: GeoStatsPayload; cacheHit: boolean }> {
     if (this.isDemoProfile(username, role)) {
-      return this.demoTelemetryService.getGeoStats(this.geoStatsCache['livanov-as'])
+      return this.demoTelemetryService.getGeoStats()
     }
 
-    // Priority 1: Instant cache extraction from isolated memory cells
-    if (this.geoStatsCache[username]) {
-      return { data: this.geoStatsCache[username], cacheHit: true }
+    const cacheKey = `${GEO_CACHE_PREFIX}${username}`
+
+    // Priority 1: Instant cache extraction from Redis (with automatic RAM fallback)
+    const cachedStats = await this.redisCache.getJson<GeoStatsPayload>(cacheKey)
+    if (cachedStats) {
+      return { data: cachedStats, cacheHit: true }
     }
 
     try {
@@ -341,11 +348,15 @@ export class AppService implements OnModuleInit {
 
       // Cache only synchronized datasets so initial empty states re-evaluate cleanly until scraper completes
       if (!isSyncing) {
-        this.geoStatsCache[username] = compiledPayload
+        await this.redisCache.setJson(
+          cacheKey,
+          compiledPayload,
+          GEO_CACHE_TTL_SECONDS,
+        )
 
-        // Learning Layer: Synchronize calculated live states back into the dynamic Fallback Core
+        // Learning Layer: Synchronize calculated live states back into persistent Demo Snapshot
         if (username === 'livanov-as') {
-          this.demoTelemetryService.syncAdminGeoSnapshot(compiledPayload)
+          await this.demoTelemetryService.syncAdminGeoSnapshot(compiledPayload)
         }
       }
 
@@ -396,7 +407,7 @@ export class AppService implements OnModuleInit {
           { $set: { isInitialSyncCompleted: true } },
         ),
       ])
-      delete this.geoStatsCache[username]
+      await this.redisCache.del(`${GEO_CACHE_PREFIX}${username}`)
 
       this.logger.log(
         `Progress Reset: Cleared ${deleteResult.deletedCount} records for "${username}" (sector: ${normalizedRegion}).`,
@@ -432,7 +443,7 @@ export class AppService implements OnModuleInit {
         { new: true },
       )
 
-      delete this.geoStatsCache[username]
+      await this.redisCache.del(`${GEO_CACHE_PREFIX}${username}`)
 
       this.logger.log(
         `GIS Telemetry Mode: Updated strictLessonProgress=${normalizedStrict} for "${username}".`,
@@ -453,11 +464,9 @@ export class AppService implements OnModuleInit {
   /**
    * Evicts a single user's cached GIS telemetry entry from RAM (used on admin cascade deletion).
    */
-  evictUserGeoCache(username: string): void {
-    if (this.geoStatsCache[username]) {
-      delete this.geoStatsCache[username]
-      this.logger.log(`♻️ Evicted isolated GIS cache entry for "${username}".`)
-    }
+  async evictUserGeoCache(username: string): Promise<void> {
+    await this.redisCache.del(`${GEO_CACHE_PREFIX}${username}`)
+    this.logger.log(`♻️ Evicted isolated GIS cache entry for "${username}".`)
   }
 
   /**
@@ -470,21 +479,21 @@ export class AppService implements OnModuleInit {
     const normalizedTarget = targetUsername?.trim()
 
     if (normalizedTarget) {
-      delete this.geoStatsCache[normalizedTarget]
+      await this.redisCache.del(`${GEO_CACHE_PREFIX}${normalizedTarget}`)
       await this.userModel.updateOne(
         { username: normalizedTarget },
         { $set: { isInitialSyncCompleted: true } },
       )
       this.logger.log(
-        `♻️ In-Memory regional GIS stats cache cleared specifically for "${normalizedTarget}".`,
+        `♻️ Redis/RAM regional GIS stats cache cleared specifically for "${normalizedTarget}".`,
       )
       this.progressGateway.notifyTelemetryUpdated(normalizedTarget)
       return
     }
 
-    this.geoStatsCache = {}
+    await this.redisCache.delByPrefix(GEO_CACHE_PREFIX)
     const sourceSuffix = operatorContext ? ` by "${operatorContext}"` : ' across all multi-user domains'
-    this.logger.log(`♻️ In-Memory regional GIS stats cache successfully cleared${sourceSuffix}.`)
+    this.logger.log(`♻️ Redis/RAM regional GIS stats cache successfully cleared${sourceSuffix}.`)
     this.progressGateway.notifyTelemetryUpdated()
   }
 

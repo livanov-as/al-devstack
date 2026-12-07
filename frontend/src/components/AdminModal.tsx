@@ -34,6 +34,7 @@ interface AdminUserRow {
 
 interface AdminTelemetryResponse {
   isSandbox: boolean
+  redisStatus?: 'CONNECTED' | 'FALLBACK'
   finops: {
     activeUserSlots: number
     maxUserSlots: number
@@ -356,7 +357,7 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
           ) : (
             <>
               {/* FinOps Metrics Grid */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                 <div className="rounded-lg border border-slate-800/80 bg-slate-950/50 p-3">
                   <span className="block text-[10px] tracking-wider text-slate-500 uppercase">
                     {t.adminSlotsLabel}
@@ -390,6 +391,23 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
                     <Database className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">
                       {finops?.clusterStatus ?? 'CONNECTED'}
+                    </span>
+                  </span>
+                </div>
+                <div className="col-span-2 rounded-lg border border-slate-800/80 bg-slate-950/50 p-3 sm:col-span-1">
+                  <span className="block text-[10px] tracking-wider text-slate-500 uppercase">
+                    {t.adminRedisStatusLabel}
+                  </span>
+                  <span
+                    className={`mt-1 flex items-center gap-1.5 text-xs font-bold ${
+                      adminData?.redisStatus === 'CONNECTED'
+                        ? 'text-emerald-400'
+                        : 'text-amber-400'
+                    }`}
+                  >
+                    <Database className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      {adminData?.redisStatus ?? 'FALLBACK'}
                     </span>
                   </span>
                 </div>

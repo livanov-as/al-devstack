@@ -11,6 +11,18 @@ services:
       timeout: 5s
       retries: 5
 
+  # 1.1. Persistent Redis Cache-Aside & Rate Limiter Layer
+  redis:
+    image: redis:7-alpine
+    container_name: al-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   # 2. Backend API Domain Layer (NestJS Server)
   backend:
     build: ./backend
@@ -22,6 +34,7 @@ services:
     environment:
       - PORT=5000
       - MONGO_URI=mongodb://mongodb:27017/al-devstack
+      - REDIS_URL=redis://redis:6379
       - CACHE_SECRET_TOKEN=${CACHE_SECRET_TOKEN:-local_dev_secret_token_2026}
       - ADMIN_INITIAL_USERNAME=${ADMIN_INITIAL_USERNAME:-livanov-as}
       - AI_PROVIDER=${AI_PROVIDER:-ollama}
@@ -31,6 +44,8 @@ services:
       - AI_FALLBACK_MODEL=${AI_FALLBACK_MODEL:-qwen2.5-coder:1.5b}
     depends_on:
       mongodb:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   # 3. Frontend Web Interface Layer (React + Vite + Nginx Reverse Proxy)

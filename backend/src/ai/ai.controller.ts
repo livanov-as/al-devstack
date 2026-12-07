@@ -50,7 +50,7 @@ export class AiController {
   @HttpCode(HttpStatus.OK)
   @ApiCookieAuth('al_session')
   @ApiOperation({ summary: 'Retrieve remaining daily live AI interview quota for DEMO_USER' })
-  getInterviewQuota(@Req() req: Request) {
+  async getInterviewQuota(@Req() req: Request) {
     const username = req.user!.username
     const role = req.user!.role
 
@@ -60,7 +60,10 @@ export class AiController {
 
     const clientIp = this.extractClientIp(req)
     return {
-      remainingLiveQuota: this.aiService.getRemainingDemoQuota(username, clientIp),
+      remainingLiveQuota: await this.aiService.getRemainingDemoQuota(
+        username,
+        clientIp,
+      ),
       maxLiveQuota: 2,
     }
   }
@@ -83,7 +86,8 @@ export class AiController {
     let recentTasks: Array<{ task_name: string; category: string; tags?: string[] }>
 
     if (role === UserRole.DEMO_USER) {
-      recentTasks = this.demoTelemetryService.getTimelineTasks().tasks.map((t) => ({
+      const demoTimeline = await this.demoTelemetryService.getTimelineTasks()
+      recentTasks = demoTimeline.tasks.map((t) => ({
         task_name: t.task_name,
         category: t.category,
         tags: ['JavaScript', 'Arrays', 'Closures', 'State Management'],

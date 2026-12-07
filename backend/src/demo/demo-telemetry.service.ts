@@ -5,6 +5,13 @@ import {
   GeoStatsPayload,
   RegionProgressStats,
 } from '../config/constants.js'
+import { RedisCacheService } from '../cache/redis-cache.service.js'
+
+const DEMO_SNAPSHOT_KEYS = {
+  GEO: 'demo:snapshot:geo',
+  TASKS: 'demo:snapshot:tasks',
+  CERTS: 'demo:snapshot:certs',
+} as const
 
 export interface CachedTaskSnapshot {
   _id: string
@@ -24,6 +31,8 @@ export interface CachedCertificateSnapshot {
 
 @Injectable()
 export class DemoTelemetryService {
+  constructor(private readonly redisCache: RedisCacheService) {}
+
   // Initialize with actual production snapshot verified from freeCodeCamp
   private geoCache: GeoStatsPayload = (() => {
     const demoProgress: Record<string, { completed: number; percentage: number; hasCertificate: boolean }> = {
@@ -99,12 +108,17 @@ export class DemoTelemetryService {
    * Preserves authentic timestamps if tasks occurred within the last 31 days;
    * otherwise dynamically shifts dates in realistic waves (5 + 3 + 2) for varied heatmap intensity.
    */
-  private resolveTelemetryPipeline() {
+  private async resolveTelemetryPipeline() {
+    const cachedTasks =
+      (await this.redisCache.getJson<CachedTaskSnapshot[]>(
+        DEMO_SNAPSHOT_KEYS.TASKS,
+      )) || this.tasksCache
+
     const calendarStats: Record<string, number> = {}
     const currentRuntimeClock = new Date()
     const thirtyOneDaysMs = 31 * 24 * 60 * 60 * 1000
 
-    const latestTaskTimestamp = this.tasksCache.reduce((maxTime, task) => {
+    const latestTaskTimestamp = cachedTasks.reduce((maxTime, task) => {
       const taskTime = new Date(task.date).getTime()
       return taskTime > maxTime ? taskTime : maxTime
     }, 0)
@@ -114,7 +128,7 @@ export class DemoTelemetryService {
       currentRuntimeClock.getTime() - latestTaskTimestamp <= thirtyOneDaysMs
 
     if (isFreshWithin31Days) {
-      const timelineTasksList = this.tasksCache.map((task) => {
+      const timelineTasksList = cachedTasks.map((task) => {
         const taskDate = new Date(task.date)
         const calendarKey = taskDate.toISOString().split('T')[0]
         calendarStats[calendarKey] = (calendarStats[calendarKey] || 0) + 1
@@ -128,10 +142,9 @@ export class DemoTelemetryService {
       return { calendarStats, timelineTasks: { tasks: timelineTasksList } }
     }
 
-    // Wave distribution (5 today, 3 three days ago, 2 nine days ago) to render multi-tier emerald intensity
     const waveOffsets = [0, 0, 0, 0, 0, 3, 3, 3, 9, 9]
 
-    const shiftedTasksList = this.tasksCache.map((task, idx) => {
+    const shiftedTasksList = cachedTasks.map((task, idx) => {
       const offsetDays = waveOffsets[idx] ?? idx
       const calculatedDate = new Date(currentRuntimeClock.getTime())
       calculatedDate.setDate(currentRuntimeClock.getDate() - offsetDays)
@@ -149,51 +162,59 @@ export class DemoTelemetryService {
     return { calendarStats, timelineTasks: { tasks: shiftedTasksList } }
   }
 
-  getCalendarStats(): Record<string, number> {
-    return this.resolveTelemetryPipeline().calendarStats
+  async getCalendarStats(): Promise<Record<string, number>> {
+    return (await this.resolveTelemetryPipeline()).calendarStats
   }
 
-  getTimelineTasks() {
-    return this.resolveTelemetryPipeline().timelineTasks
+  async getTimelineTasks() {
+    return (await this.resolveTelemetryPipeline()).timelineTasks
   }
 
-  getCertificates(): CachedCertificateSnapshot[] {
-    return this.certCache
+  async getCertificates(): Promise<CachedCertificateSnapshot[]> {
+    const cachedCerts = await this.redisCache.getJson<
+      CachedCertificateSnapshot[]
+    >(DEMO_SNAPSHOT_KEYS.CERTS)
+    return cachedCerts && cachedCerts.length > 0 ? cachedCerts : this.certCache
   }
 
-  getGeoStats(liveAdminSnapshot?: GeoStatsPayload): {
+  async getGeoStats(): Promise<{
     data: GeoStatsPayload
     cacheHit: boolean
-  } {
-    const baseSnapshot = liveAdminSnapshot || this.geoCache
+  }> {
+    const persistedSnapshot = await this.redisCache.getJson<GeoStatsPayload>(
+      DEMO_SNAPSHOT_KEYS.GEO,
+    )
+    const baseSnapshot = persistedSnapshot || this.geoCache
     return {
       data: {
         ...baseSnapshot,
         isSyncing: false,
         strictLessonProgress: false,
       },
-      cacheHit: Boolean(liveAdminSnapshot),
+      cacheHit: Boolean(persistedSnapshot),
     }
   }
 
-  /**
-   * Learning Layer: Updates adaptive memory storage from live admin telemetry snapshots.
-   */
-  syncAdminTasksSnapshot(tasks: CachedTaskSnapshot[]): void {
+  async syncAdminTasksSnapshot(tasks: CachedTaskSnapshot[]): Promise<void> {
     if (tasks && tasks.length > 0) {
       this.tasksCache = tasks
+      await this.redisCache.setJson(DEMO_SNAPSHOT_KEYS.TASKS, tasks)
     }
   }
 
-  syncAdminCertificatesSnapshot(certs: CachedCertificateSnapshot[]): void {
+  async syncAdminCertificatesSnapshot(
+    certs: CachedCertificateSnapshot[],
+  ): Promise<void> {
     if (certs && certs.length > 0) {
       this.certCache = certs
+      await this.redisCache.setJson(DEMO_SNAPSHOT_KEYS.CERTS, certs)
     }
   }
 
-  syncAdminGeoSnapshot(geoPayload: GeoStatsPayload): void {
+  async syncAdminGeoSnapshot(geoPayload: GeoStatsPayload): Promise<void> {
     if (geoPayload) {
       this.geoCache = geoPayload
+      await this.redisCache.setJson(DEMO_SNAPSHOT_KEYS.GEO, geoPayload)
     }
   }
 

@@ -7,6 +7,9 @@ import {
 import PQueue from 'p-queue'
 import { UserRole } from '../schemas/user.schema.js'
 import { DemoTelemetryService } from '../demo/demo-telemetry.service.js'
+import { RedisCacheService } from '../cache/redis-cache.service.js'
+
+const AI_QUOTA_TTL_SECONDS = 24 * 60 * 60 // 24 hours automatic daily reset
 
 export interface TaskEnrichmentResult {
   tags: string[]
@@ -50,15 +53,15 @@ export class AiService {
   private readonly logger = new Logger(AiService.name)
   private readonly queue = new PQueue({ concurrency: 1 })
 
-  private readonly dailyUserSessions = new Map<string, { dateKey: string; count: number }>()
-  private readonly demoLiveCalls = new Map<string, number>()
-
   private readonly DEMO_MAX_LIVE_CALLS = 3
   private readonly DEMO_GLOBAL_DAILY_CAP = 24
   private readonly USER_MAX_DAILY_SESSIONS = 5
   private readonly ADMIN_MAX_DAILY_SESSIONS = 50
 
-  constructor(private readonly demoTelemetryService: DemoTelemetryService) {}
+  constructor(
+    private readonly demoTelemetryService: DemoTelemetryService,
+    private readonly redisCache: RedisCacheService,
+  ) {}
 
   private async callLlm(
     systemPrompt: string,
@@ -164,43 +167,54 @@ export class AiService {
     return new Date().toISOString().split('T')[0]
   }
 
-  private checkAndIncrementSessionQuota(username: string, role: UserRole): void {
+  private async checkAndIncrementSessionQuota(
+    username: string,
+    role: UserRole,
+  ): Promise<void> {
     const todayKey = this.getTodayKey()
     const limit =
-      role === UserRole.ADMIN ? this.ADMIN_MAX_DAILY_SESSIONS : this.USER_MAX_DAILY_SESSIONS
+      role === UserRole.ADMIN
+        ? this.ADMIN_MAX_DAILY_SESSIONS
+        : this.USER_MAX_DAILY_SESSIONS
 
-    const record = this.dailyUserSessions.get(username)
-    if (!record || record.dateKey !== todayKey) {
-      this.dailyUserSessions.set(username, { dateKey: todayKey, count: 1 })
-      return
-    }
+    const quotaKey = `quota:ai:user:${todayKey}:${username}`
+    const currentUsed = await this.redisCache.getNumber(quotaKey)
 
-    if (record.count >= limit) {
+    if (currentUsed >= limit) {
       throw new HttpException(
         `FinOps Quota Exceeded: Daily limit of ${limit} AI interview sessions reached.`,
         HttpStatus.TOO_MANY_REQUESTS,
       )
     }
 
-    record.count += 1
+    await this.redisCache.incrWithTtl(quotaKey, AI_QUOTA_TTL_SECONDS)
   }
 
   private buildDemoQuotaKey(username: string, clientIp?: string): string {
     const normalizedIp = (clientIp || 'unknown-ip').trim()
-    return `${this.getTodayKey()}:${username}:${normalizedIp}`
+    return `quota:ai:demo:${this.getTodayKey()}:${username}:${normalizedIp}`
   }
 
-  getRemainingDemoQuota(username: string, clientIp?: string): number {
-    const globalUsed = this.demoLiveCalls.get(`${this.getTodayKey()}:global-demo`) || 0
+  async getRemainingDemoQuota(
+    username: string,
+    clientIp?: string,
+  ): Promise<number> {
+    const globalKey = `quota:ai:demo:${this.getTodayKey()}:global-demo`
+    const globalUsed = await this.redisCache.getNumber(globalKey)
     if (globalUsed >= this.DEMO_GLOBAL_DAILY_CAP) return 0
 
-    const perGuestUsed = this.demoLiveCalls.get(this.buildDemoQuotaKey(username, clientIp)) || 0
+    const perGuestUsed = await this.redisCache.getNumber(
+      this.buildDemoQuotaKey(username, clientIp),
+    )
     return Math.min(2, Math.max(0, this.DEMO_MAX_LIVE_CALLS - perGuestUsed))
   }
 
-  private consumeDemoLiveCall(username: string, clientIp?: string): number {
-    const globalKey = `${this.getTodayKey()}:global-demo`
-    const globalUsed = this.demoLiveCalls.get(globalKey) || 0
+  private async consumeDemoLiveCall(
+    username: string,
+    clientIp?: string,
+  ): Promise<number> {
+    const globalKey = `quota:ai:demo:${this.getTodayKey()}:global-demo`
+    const globalUsed = await this.redisCache.getNumber(globalKey)
 
     if (globalUsed >= this.DEMO_GLOBAL_DAILY_CAP) {
       throw new HttpException(
@@ -210,7 +224,7 @@ export class AiService {
     }
 
     const guestKey = this.buildDemoQuotaKey(username, clientIp)
-    const guestUsed = this.demoLiveCalls.get(guestKey) || 0
+    const guestUsed = await this.redisCache.getNumber(guestKey)
     if (guestUsed >= this.DEMO_MAX_LIVE_CALLS) {
       throw new HttpException(
         'Sandbox FinOps Limit: Maximum 2 live AI questions per guest reached.',
@@ -218,9 +232,12 @@ export class AiService {
       )
     }
 
-    this.demoLiveCalls.set(globalKey, globalUsed + 1)
-    this.demoLiveCalls.set(guestKey, guestUsed + 1)
-    return Math.min(2, Math.max(0, this.DEMO_MAX_LIVE_CALLS - (guestUsed + 1)))
+    await this.redisCache.incrWithTtl(globalKey, AI_QUOTA_TTL_SECONDS)
+    const nextGuestUsed = await this.redisCache.incrWithTtl(
+      guestKey,
+      AI_QUOTA_TTL_SECONDS,
+    )
+    return Math.min(2, Math.max(0, this.DEMO_MAX_LIVE_CALLS - nextGuestUsed))
   }
 
   async enrichTaskMetadata(taskName: string, category: string): Promise<TaskEnrichmentResult> {
@@ -261,14 +278,14 @@ export class AiService {
       return {
         mode: 'DEMO_PRESET',
         ...preset,
-        remainingLiveQuota: this.getRemainingDemoQuota(username, clientIp),
+        remainingLiveQuota: await this.getRemainingDemoQuota(username, clientIp),
       }
     }
 
     const remainingLiveQuota =
       role === UserRole.DEMO_USER
-        ? this.consumeDemoLiveCall(username, clientIp)
-        : (this.checkAndIncrementSessionQuota(username, role), undefined)
+        ? await this.consumeDemoLiveCall(username, clientIp)
+        : (await this.checkAndIncrementSessionQuota(username, role), undefined)
 
     const topicSummary =
       recentTasks.length > 0
@@ -310,12 +327,12 @@ export class AiService {
       return {
         mode: 'DEMO_PRESET',
         ...preset,
-        remainingLiveQuota: this.getRemainingDemoQuota(username, clientIp),
+        remainingLiveQuota: await this.getRemainingDemoQuota(username, clientIp),
       }
     }
 
     const remainingLiveQuota =
-      role === UserRole.DEMO_USER ? this.consumeDemoLiveCall(username, clientIp) : undefined
+      role === UserRole.DEMO_USER ? await this.consumeDemoLiveCall(username, clientIp) : undefined
 
     const isCompleted = turnNumber >= maxTurns
     const targetLanguage = lang === 'ru' ? 'Russian' : 'English'
