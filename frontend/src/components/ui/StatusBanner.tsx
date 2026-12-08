@@ -62,13 +62,15 @@ export default function StatusBanner({
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-between gap-2 rounded-lg border px-3 py-2 ${wrapper} ${className}`}
+      className={`flex shrink-0 flex-col justify-between gap-1.5 rounded-lg border px-3 py-2 sm:flex-row sm:items-center sm:gap-2 ${wrapper} ${className}`}
     >
       <div className="flex items-start gap-2">
         <Icon className={iconClass} />
-        <div>{children}</div>
+        <div className="leading-snug">{children}</div>
       </div>
-      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+      {rightSlot && (
+        <div className="pl-5.5 sm:shrink-0 sm:pl-0">{rightSlot}</div>
+      )}
     </div>
   )
 }

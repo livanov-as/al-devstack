@@ -57,7 +57,7 @@ export default function AiInterviewerModal({
           variant="sandbox-cpu"
           className="mt-3"
           rightSlot={
-            <span className="text-xs text-amber-300">
+            <span className="text-[11px] text-amber-300">
               {t.aiLiveQuotaLabel}: {remainingQuota}/{DEMO_MAX_LIVE_CALLS}
             </span>
           }
