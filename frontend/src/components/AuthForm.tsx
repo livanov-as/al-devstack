@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import LanguageToggle from './ui/LanguageToggle'
 import { useLanguage } from '../hooks/useLanguage'
 import { Terminal, Shield, Cpu, Info } from 'lucide-react'
 
 export default function AuthForm() {
   const { login, register, loginAsDemo } = useAuth()
-  const { t, lang, setLang } = useLanguage()
+  const { t } = useLanguage()
   const [isLoginMode, setIsLoginMode] = useState<boolean>(true)
   const [username, setUsername] = useState<string>('')
   const [password, setPassword] = useState<string>('')
@@ -60,14 +61,7 @@ export default function AuthForm() {
     <div className="flex min-h-screen w-screen items-center justify-center bg-[#020617] px-4 font-mono antialiased selection:bg-emerald-500/20 selection:text-emerald-400">
       <div className="w-full max-w-md rounded-xl border border-slate-800/80 bg-slate-900/40 p-6 shadow-2xl backdrop-blur-md">
         {/* Language Controller Trigger */}
-        <button
-          type="button"
-          aria-label={t.switchLangAria}
-          onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}
-          className="absolute top-4 right-4 cursor-pointer rounded border border-slate-800 bg-slate-950/40 px-2 py-1 text-[10px] font-bold text-slate-300 transition-all hover:border-emerald-500/40 hover:text-emerald-400"
-        >
-          {lang.toUpperCase()}
-        </button>
+        <LanguageToggle variant="floating" />
 
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.15)]">

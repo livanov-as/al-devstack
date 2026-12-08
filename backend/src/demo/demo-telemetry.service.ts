@@ -225,11 +225,21 @@ export class DemoTelemetryService {
     const now = Date.now()
     const dayMs = 24 * 60 * 60 * 1000
 
+    const buildDemoSparkline = (counts: number[]) =>
+      counts.map((count, idx) => {
+        const d = new Date(now - (6 - idx) * dayMs)
+        return {
+          date: d.toISOString().split('T')[0],
+          count,
+        }
+      })
+
     const sandboxUsers = [
       {
         username: 'core-architect',
         role: UserRole.ADMIN,
         taskCount: 754,
+        dailyActivity7d: buildDemoSparkline([4, 7, 0, 5, 9, 3, 6]),
         createdAt: new Date(now - 45 * dayMs).toISOString(),
         lastActiveAt: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
       },
@@ -237,6 +247,7 @@ export class DemoTelemetryService {
         username: 'alex-frontend',
         role: UserRole.USER,
         taskCount: 412,
+        dailyActivity7d: buildDemoSparkline([0, 2, 5, 4, 0, 3, 1]),
         createdAt: new Date(now - 28 * dayMs).toISOString(),
         lastActiveAt: new Date(now - 5 * 60 * 60 * 1000).toISOString(),
       },
@@ -244,6 +255,7 @@ export class DemoTelemetryService {
         username: 'maria-fullstack',
         role: UserRole.USER,
         taskCount: 618,
+        dailyActivity7d: buildDemoSparkline([6, 8, 5, 2, 7, 9, 4]),
         createdAt: new Date(now - 21 * dayMs).toISOString(),
         lastActiveAt: new Date(now - 1 * dayMs).toISOString(),
       },
@@ -251,6 +263,7 @@ export class DemoTelemetryService {
         username: 'dev-navigator',
         role: UserRole.USER,
         taskCount: 195,
+        dailyActivity7d: buildDemoSparkline([0, 0, 3, 1, 0, 0, 2]),
         createdAt: new Date(now - 16 * dayMs).toISOString(),
         lastActiveAt: new Date(now - 2 * dayMs).toISOString(),
       },
@@ -258,6 +271,7 @@ export class DemoTelemetryService {
         username: 'elena-ts-coder',
         role: UserRole.USER,
         taskCount: 340,
+        dailyActivity7d: buildDemoSparkline([2, 4, 6, 0, 3, 5, 0]),
         createdAt: new Date(now - 11 * dayMs).toISOString(),
         lastActiveAt: new Date(now - 3 * dayMs).toISOString(),
       },
@@ -265,6 +279,7 @@ export class DemoTelemetryService {
         username: 'max-backend-pro',
         role: UserRole.USER,
         taskCount: 529,
+        dailyActivity7d: buildDemoSparkline([5, 3, 8, 6, 4, 0, 7]),
         createdAt: new Date(now - 7 * dayMs).toISOString(),
         lastActiveAt: new Date(now - 4 * dayMs).toISOString(),
       },
@@ -272,6 +287,7 @@ export class DemoTelemetryService {
         username: 'kate-ui-craft',
         role: UserRole.USER,
         taskCount: 88,
+        dailyActivity7d: buildDemoSparkline([0, 0, 0, 4, 2, 1, 3]),
         createdAt: new Date(now - 3 * dayMs).toISOString(),
         lastActiveAt: new Date(now - 12 * 60 * 60 * 1000).toISOString(),
       },
@@ -279,6 +295,7 @@ export class DemoTelemetryService {
         username: 'ivan-cloud-ops',
         role: UserRole.USER,
         taskCount: 147,
+        dailyActivity7d: buildDemoSparkline([1, 0, 2, 0, 4, 6, 8]),
         createdAt: new Date(now - 1 * dayMs).toISOString(),
         lastActiveAt: new Date(now - 30 * 60 * 1000).toISOString(),
       },

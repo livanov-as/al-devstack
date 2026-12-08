@@ -103,7 +103,10 @@ export class AuthService implements OnModuleInit {
    * Offloads heavy Playwright scrapers entirely to GitHub infrastructure protecting Railway nodes.
    * Utilizes zero-dependency native https module to safely bypass Railway network engine flaws.
    */
-  private triggerBackgroundParserSync(username: string): void {
+  private triggerBackgroundParserSync(
+    username: string,
+    parserMode: 'INCREMENTAL' | 'TOTAL' = 'TOTAL',
+  ): void {
     const githubToken = process.env.GITHUB_TOKEN
     const githubRepo = process.env.GITHUB_REPOSITORY // Expected format: 'owner/repo'
 
@@ -114,12 +117,15 @@ export class AuthService implements OnModuleInit {
       return
     }
 
-    this.logger.log(`Infrastructure: Triggering external GitHub Actions workflow dispatch for user "${username}".`)
+    this.logger.log(
+      `Infrastructure: Triggering external GitHub Actions workflow dispatch for user "${username}" (mode: ${parserMode}).`,
+    )
 
     const payload = JSON.stringify({
       event_type: 'trigger-user-sync',
       client_payload: {
         username: username,
+        mode: parserMode,
       },
     })
 
@@ -279,7 +285,23 @@ export class AuthService implements OnModuleInit {
     }
     
     try {
-      const [usersList, progressCounts, totalProgressDocs, totalCertificateDocs] = await Promise.all([
+      const sevenDaysStart = new Date()
+      sevenDaysStart.setUTCHours(0, 0, 0, 0)
+      sevenDaysStart.setUTCDate(sevenDaysStart.getUTCDate() - 6)
+
+      const last7DateKeys = Array.from({ length: 7 }, (_, idx) => {
+        const d = new Date(sevenDaysStart)
+        d.setUTCDate(sevenDaysStart.getUTCDate() + idx)
+        return d.toISOString().split('T')[0]
+      })
+
+      const [
+        usersList,
+        progressCounts,
+        recentDailyCounts,
+        totalProgressDocs,
+        totalCertificateDocs,
+      ] = await Promise.all([
         this.userModel
           .find({ username: { $ne: 'recruiter-tech-lead' } })
           .select('username role createdAt lastActiveAt')
@@ -287,6 +309,23 @@ export class AuthService implements OnModuleInit {
           .lean(),
         this.progressModel.aggregate([
           { $group: { _id: '$username', count: { $sum: 1 } } },
+        ]),
+        this.progressModel.aggregate([
+          {
+            $match: {
+              username: { $ne: 'recruiter-tech-lead' },
+              date: { $gte: sevenDaysStart },
+            },
+          },
+          {
+            $group: {
+              _id: {
+                username: '$username',
+                day: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+              },
+              count: { $sum: 1 },
+            },
+          },
         ]),
         this.progressModel.countDocuments(),
         this.certificateModel.countDocuments(),
@@ -296,13 +335,30 @@ export class AuthService implements OnModuleInit {
         progressCounts.map((item) => [String(item._id), Number(item.count)]),
       )
 
-      const enrichedUsers = usersList.map((u) => ({
-        username: u.username,
-        role: u.role,
-        taskCount: taskCountMap.get(u.username) ?? 0,
-        createdAt: u.createdAt,
-        lastActiveAt: u.lastActiveAt,
-      }))
+      const userDailyMap = new Map<string, Map<string, number>>()
+      for (const item of recentDailyCounts) {
+        const uname = String(item._id.username)
+        const day = String(item._id.day)
+        if (!userDailyMap.has(uname)) {
+          userDailyMap.set(uname, new Map<string, number>())
+        }
+        userDailyMap.get(uname)!.set(day, Number(item.count))
+      }
+
+      const enrichedUsers = usersList.map((u) => {
+        const dayMap = userDailyMap.get(u.username)
+        return {
+          username: u.username,
+          role: u.role,
+          taskCount: taskCountMap.get(u.username) ?? 0,
+          dailyActivity7d: last7DateKeys.map((date) => ({
+            date,
+            count: dayMap?.get(date) ?? 0,
+          })),
+          createdAt: u.createdAt,
+          lastActiveAt: u.lastActiveAt,
+        }
+      })
 
       const activeUserSlots = enrichedUsers.filter((u) => u.role === UserRole.USER).length
 
@@ -384,7 +440,8 @@ export class AuthService implements OnModuleInit {
   async triggerManualUserSync(
     operatorUsername: string,
     targetUsername: string,
-  ): Promise<{ status: string; username: string }> {
+    rawMode?: string,
+  ): Promise<{ status: string; username: string; mode: 'INCREMENTAL' | 'TOTAL' }> {
     if (targetUsername === 'recruiter-tech-lead') {
       throw new BadRequestException('Operation denied: Sandbox profile is isolated from live scraping pipelines.')
     }
@@ -394,12 +451,18 @@ export class AuthService implements OnModuleInit {
       throw new BadRequestException(`Target user '${targetUsername}' does not exist in active cluster nodes.`)
     }
 
-    this.logger.log(`Admin Manual Sync: "${operatorUsername}" dispatched parser pipeline for "${targetUsername}".`)
-    this.triggerBackgroundParserSync(targetUsername)
+    const parserMode: 'INCREMENTAL' | 'TOTAL' =
+      rawMode?.toUpperCase() === 'TOTAL' ? 'TOTAL' : 'INCREMENTAL'
+
+    this.logger.log(
+      `Admin Manual Sync: "${operatorUsername}" dispatched parser pipeline for "${targetUsername}" (mode: ${parserMode}).`,
+    )
+    this.triggerBackgroundParserSync(targetUsername, parserMode)
 
     return {
       status: 'DISPATCHED',
       username: targetUsername,
+      mode: parserMode,
     }
   }
 

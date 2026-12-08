@@ -16,6 +16,7 @@ import { useAuth } from './hooks/useAuth'
 import ProtectedRoute from './components/ProtectedRoute'
 import AuthForm from './components/AuthForm'
 import { useLanguage } from './hooks/useLanguage'
+import LanguageToggle from './components/ui/LanguageToggle'
 import ActivityCalendar from './pages/dashboard/ActivityCalendar'
 import TaskTimeline from './pages/dashboard/TaskTimeline'
 import WorldMap from './pages/dashboard/WorldMap'
@@ -76,7 +77,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 }
 
 function Header() {
-  const { t, lang, setLang } = useLanguage()
+  const { t } = useLanguage()
   const { logout, user } = useAuth()
   const [isResetOpen, setIsResetOpen] = useState<boolean>(false)
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false)
@@ -141,14 +142,7 @@ function Header() {
             <span className="hidden sm:inline">{t.resetBtnHeader}</span>
           </button>
 
-          <button
-            type="button"
-            aria-label={t.switchLangAria}
-            onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}
-            className="cursor-pointer rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 font-mono text-xs font-semibold text-slate-300 transition-all duration-200 hover:border-emerald-500/50 hover:text-emerald-400 active:scale-95"
-          >
-            {lang.toUpperCase()}
-          </button>
+          <LanguageToggle />
 
           <button
             type="button"
@@ -337,11 +331,30 @@ function DashboardContent() {
   }, [user, queryClient])
 
   const showSyncOverlay = isSyncing || isCompletingSync || isDemoReplayActive
+  const [isOverlayMounted, setIsOverlayMounted] =
+    useState<boolean>(showSyncOverlay)
+
+  if (showSyncOverlay && !isOverlayMounted) {
+    setIsOverlayMounted(true)
+  }
+
+  useEffect(() => {
+    if (showSyncOverlay || !isOverlayMounted) return
+
+    const unmountTimer = window.setTimeout(() => {
+      setIsOverlayMounted(false)
+    }, 700)
+    return () => window.clearTimeout(unmountTimer)
+  }, [showSyncOverlay, isOverlayMounted])
 
   return (
     <div className="relative mx-auto h-full min-h-screen overflow-y-auto p-4 md:p-6 lg:h-[calc(100vh-64px)] lg:min-h-0 lg:overflow-hidden">
-      {showSyncOverlay && (
-        <div className="animate-fade-in fixed inset-x-0 top-16 bottom-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+      {isOverlayMounted && (
+        <div
+          className={`fixed inset-x-0 top-16 bottom-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm transition-opacity duration-700 ease-out ${
+            showSyncOverlay ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+        >
           <div className="flex w-full max-w-md flex-col items-center rounded-xl border border-emerald-500/30 bg-slate-900/90 p-6 text-center shadow-[0_0_30px_rgba(16,185,129,0.12)]">
             <div className="relative mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10">
               <Radio className="h-6 w-6 animate-pulse text-emerald-400" />

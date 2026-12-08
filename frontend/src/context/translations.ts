@@ -98,7 +98,10 @@ export interface TranslationKeys {
   adminColUser: string
   adminColRole: string
   adminColTasks: string
+  adminColActivity7d: string
   adminColActions: string
+  adminSyncModeIncTooltip: string
+  adminSyncModeTotTooltip: string
   adminSyncTooltip: string
   adminRoleToggleTooltip: string
   adminDeleteTooltip: string
@@ -268,7 +271,10 @@ export const translations: Record<string, TranslationKeys> = {
     adminColUser: 'User',
     adminColRole: 'Role',
     adminColTasks: 'Tasks',
+    adminColActivity7d: '7d Activity',
     adminColActions: 'Actions',
+    adminSyncModeIncTooltip: 'Incremental sync (recent tasks only)',
+    adminSyncModeTotTooltip: 'Total sync (full v9 history scan)',
     adminSyncTooltip: 'Trigger out-of-schedule GitHub Actions sync',
     adminRoleToggleTooltip: 'Toggle role (USER ↔ ADMIN)',
     adminDeleteTooltip: 'Cascade delete user & all records',
@@ -427,7 +433,7 @@ export const translations: Record<string, TranslationKeys> = {
     sandboxLockedTooltip: '// Отключено в демо-режиме (защита RBAC)',
 
     // Модальное окно панели администратора
-    adminBtnHeader: 'Admin Core',
+    adminBtnHeader: 'Админ-панель',
     adminReadOnlyBadge: 'READ-ONLY',
     adminModalTitle: 'Панель администратора и FinOps',
     adminModalSubtitle: 'Управление слотами пользователей и запуск скрейпера',
@@ -445,7 +451,10 @@ export const translations: Record<string, TranslationKeys> = {
     adminColUser: 'Пользователь',
     adminColRole: 'Роль',
     adminColTasks: 'Задачи',
+    adminColActivity7d: '7 дней',
     adminColActions: 'Действия',
+    adminSyncModeIncTooltip: 'Инкрементальный сбор (только новые задачи)',
+    adminSyncModeTotTooltip: 'Полный сбор (вся история v9)',
     adminSyncTooltip: 'Запустить внеплановую синхронизацию в GitHub Actions',
     adminRoleToggleTooltip: 'Переключить роль (USER ↔ ADMIN)',
     adminDeleteTooltip: 'Каскадно удалить пользователя и все его данные',

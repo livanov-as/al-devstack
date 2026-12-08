@@ -79,7 +79,13 @@ export default function WorldMap() {
         </div>
       </div>
 
-      <div className="relative flex aspect-800/380 min-h-45 w-full flex-1 items-center justify-center overflow-hidden rounded-lg border border-slate-800/50 bg-slate-950/20 sm:aspect-auto">
+      <div
+        className={`relative flex aspect-800/380 min-h-45 w-full flex-1 items-center justify-center overflow-hidden rounded-lg border border-slate-800/50 bg-slate-950/20 transition-all duration-700 ease-out sm:aspect-auto ${
+          gisData.isSyncing
+            ? 'scale-[0.985] opacity-30 blur-[1px]'
+            : 'blur-0 scale-100 opacity-100'
+        }`}
+      >
         <Suspense
           fallback={
             <Radio className="h-5 w-5 animate-pulse text-emerald-500/60" />

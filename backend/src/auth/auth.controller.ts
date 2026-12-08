@@ -148,6 +148,7 @@ export class AuthController {
   async triggerUserSync(
     @Req() req: Request,
     @Param('username') targetUsername: string,
+    @Body('mode') mode?: string,
   ) {
     const operatorUser = req.user
 
@@ -156,7 +157,7 @@ export class AuthController {
       throw new ForbiddenException('Access denied: Operations restricted strictly to ADMINISTRATOR profiles')
     }
 
-    return this.authService.triggerManualUserSync(operatorUser.username, targetUsername)
+    return this.authService.triggerManualUserSync(operatorUser.username, targetUsername, mode)
   }
 
   @Post('auth/logout')

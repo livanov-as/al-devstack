@@ -46,12 +46,17 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: echo "RUN_MODE=${{ github.event.inputs.parser_mode }}" >> $GITHUB_ENV
 
-      # STEP C: Resolve target username from API repository dispatch payload if available
+      # STEP C: Resolve target username and mode from API repository dispatch payload if available
       - name: Resolve Target Telemetry User
         run: |
           if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
             echo "TARGET_USER=${{ github.event.client_payload.username }}" >> $GITHUB_ENV
-            echo "RUN_MODE=TOTAL" >> $GITHUB_ENV
+            DISPATCH_MODE="${{ github.event.client_payload.mode }}"
+            if [ "$DISPATCH_MODE" = "INCREMENTAL" ] || [ "$DISPATCH_MODE" = "TOTAL" ]; then
+              echo "RUN_MODE=$DISPATCH_MODE" >> $GITHUB_ENV
+            else
+              echo "RUN_MODE=TOTAL" >> $GITHUB_ENV
+            fi
           else
             echo "TARGET_USER=" >> $GITHUB_ENV
           fi
