@@ -127,7 +127,7 @@ docker compose up -d --build
 
 ### 📊 FinOps, производительность и оптимизация контейнеров
 
-* **Облачная инфраструктура с бюджетом $0**: Развёрнуто на Vercel (Frontend), Railway Free Tier (`$5.00/мес` бесплатных кредитов — реальный расход `~$0.35–$0.70/мес` суммарно за NestJS API и single-node Redis), MongoDB Atlas `M0` и GitHub Actions.
+* **Облачная инфраструктура с бюджетом $0**: Развёрнуто на Vercel (Frontend), Railway Free Tier ($5.00/мес бесплатных кредитов — реальный расход ~$0.50–$1.00/мес суммарно за NestJS API и single-node Redis), MongoDB Atlas M0 и GitHub Actions.
 * **Нагрузочный бенчмарк API (`autocannon`, 50 одновременных подключений / 10 с на `/api/progress/geo-stats`)**:
 
 | Состояние кэша | Путь выполнения на бэкенде | Медианная задержка (`p50`) | Пропускная способность | Запросы в MongoDB Atlas |

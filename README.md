@@ -127,7 +127,7 @@ docker compose up -d --build
 
 ### 📊 FinOps, Performance & Container Optimization
 
-* **Zero-Budget Cloud Footprint**: Hosted on Vercel (Frontend), Railway Free Tier (`$5.00/mo` included credits — actual usage `~$0.35–$0.70/mo` covering both NestJS API and single-node Redis), MongoDB Atlas `M0`, and GitHub Actions.
+* **Zero-Budget Cloud Footprint**: Hosted on Vercel (Frontend), Railway Free Tier ($5.00/mo included credits — actual usage ~$0.50–$1.00/mo covering both NestJS API and single-node Redis), MongoDB Atlas M0, and GitHub Actions.
 * **API Load Benchmark (`autocannon`, 50 concurrent connections / 10s on `/api/progress/geo-stats`)**:
 
 | Cache State | Backend Execution Path | Median Latency (`p50`) | Throughput | MongoDB Atlas Reads |
