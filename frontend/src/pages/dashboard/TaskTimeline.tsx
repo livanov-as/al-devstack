@@ -120,14 +120,14 @@ export default function TaskTimeline() {
 
   if (isLoading) {
     return (
-      <div className="flex h-full min-h-65 w-full items-center justify-center rounded-xl border border-slate-800 bg-slate-900/60 py-12">
+      <div className="flex h-104 min-h-65 w-full items-center justify-center rounded-xl border border-slate-800 bg-slate-900/60 py-12 lg:h-full">
         <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-emerald-500" />
       </div>
     )
   }
 
   return (
-    <div className="flex h-auto min-h-65 w-full flex-col rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-2xl backdrop-blur-md sm:p-6 lg:h-full">
+    <div className="flex h-104 min-h-65 w-full flex-col rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-2xl backdrop-blur-md sm:p-6 lg:h-full">
       {/* Header Info Block */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/60 pb-4">
         <div className="flex flex-col gap-1">

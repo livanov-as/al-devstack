@@ -38,7 +38,7 @@ export const GEO_MAPPING = {
     id: 'asia',
     name: 'Asia',
     sectionSlug: 'javascript-v9',
-    maxLessons: 1405,
+    maxLessons: 1420,
     certSlug: 'javascript-v9',
   },
   africa: {
@@ -52,7 +52,7 @@ export const GEO_MAPPING = {
     id: 'north_america',
     name: 'North America',
     sectionSlug: 'python-v9',
-    maxLessons: 590,
+    maxLessons: 587,
     certSlug: 'python-v9',
   },
   south_america: {
