@@ -34,6 +34,13 @@ This document defines mandatory architectural rules, security invariants, coding
 4. **Frontend Security Headers (`frontend/vercel.json`)**:
    - Keep `Content-Security-Policy`, `Cross-Origin-Opener-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, and `Referrer-Policy` intact whenever adding external domains or WebSocket URLs.
 
+5. **Persistent Redis Cache-Aside & Graceful Fallback (`RedisCacheService`)**:
+   - All caching and rate-limiting layers (`backend/src/cache/redis-cache.service.ts`) MUST route through `RedisCacheService`, which automatically degrades to an in-memory `Map` (`FALLBACK` mode) if `REDIS_URL` is unreachable.
+   - Strictly preserve key namespace prefixes:
+     - `geo:stats:<username>` — User GIS aggregation cache (`TTL: 7 days`, invalidated on parser webhook flush, progress reset, or `strictLessonProgress` toggle).
+     - `demo:snapshot:geo`, `demo:snapshot:tasks`, `demo:snapshot:certs` — Persistent admin-learned sandbox snapshots (no TTL) surviving container restarts without MongoDB Atlas reads.
+     - `quota:ai:demo:<YYYY-MM-DD>:<username>:<ip>` & `quota:ai:user:<YYYY-MM-DD>:<username>` — Daily AI Tech Interviewer FinOps rate limiters (`TTL: 24 hours`).
+
 ---
 
 ## 3. Coding Style & Formatting Rules

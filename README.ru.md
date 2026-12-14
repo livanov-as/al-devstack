@@ -24,31 +24,71 @@ Production-ready full-stack ГИС-дашборд телеметрии, само
 [ Parser Engine ] (Python 3.11 / Async Core / GitHub Actions)
          │ (Bulk Ops / Upsert + Подписанный Webhook сброса кэша)
          ▼
-[ Database Layer ] (MongoDB Atlas / Кластер 'al-devstack')
+[ Database & Cache Layer ] (MongoDB Atlas 'al-devstack' + Redis Cache-Aside / Railway)
          ▲
-         │ (Mongoose ODM / Aggregation Facets / p-queue AI-шлюз)
-[ Backend API Server ] (NestJS 10 / TypeScript / Socket.io / OpenAPI)
+         │ (Mongoose ODM / $facet-агрегации / ioredis / p-queue AI-шлюз)
+[ Backend API Server ] (NestJS 10 / TypeScript / Socket.io / OpenAPI / Railway)
          ▲
          │ (REST API + Изолированные WS-комнаты + HttpOnly JWT Cookies)
 [ Frontend Web App ] (React 19 / Vite 8 / Tailwind v4 / PWA / Vercel)
+```
+
+#### Диаграмма последовательности: телеметрия в реальном времени и Redis Cache-Aside
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Клиент (React 19 PWA)
+    participant API as NestJS API (Railway)
+    participant Redis as Redis Cache (Railway)
+    participant DB as MongoDB Atlas
+    participant GHA as Парсер (GitHub Actions)
+
+    User->>API: POST /api/auth/login
+    API-->>User: Set-Cookie: al_session (HttpOnly JWT)
+    User->>API: GET /api/auth/ws-token и Socket.io Handshake
+    API-->>User: Подключение в комнату user:<username>
+
+    User->>API: GET /api/progress/geo-stats
+    API->>Redis: GET geo:stats:<username>
+    alt Cache HIT (TTL 7 дней)
+        Redis-->>API: Кэшированный JSON ГИС-карты
+        API-->>User: 200 OK (X-Cache: HIT)
+    else Cache MISS
+        API->>DB: $facet-агрегация по 6 секторам
+        DB-->>API: Агрегированная статистика
+        API->>Redis: SETEX geo:stats:<username> (7d)
+        API-->>User: 200 OK (X-Cache: MISS)
+    end
+
+    Note over GHA,API: Еженедельный Cron или ручной запуск INC / TOT в админке
+    GHA->>DB: Bulk Upsert прогресса v9 и сертификатов
+    GHA->>API: POST /api/progress/cache-flush (Bearer Token)
+    API->>Redis: DEL geo:stats:<username>
+    API-->>User: WS Emit "telemetry_updated" -> инвалидация TanStack Query
 ```
 
 ---
 
 ### ✨ Ключевые инженерные возможности
 
-* **Интерактивная ГИС-матрица прогресса**: Отображает прогресс по веткам программы freeCodeCamp v9 на 6 континентах + открываемый *Секретный Фулстек-Остров* с трофеями, клавиатурной навигацией (`aria-live`) и переключаемым режимом строгого расчёта по урокам (`strictLessonProgress`).
-* **Мультипользовательский RBAC и FinOps-управление**:
+* **Интерактивная ГИС-матрица прогресса**: Отображает прогресс по веткам программы freeCodeCamp v9 на 6 континентах + открываемый *Секретный Фулстек-Остров* на базе единого справочника (`GEO_MAPPING`), с трофеями, клавиатурной навигацией (`aria-live`) и переключаемым режимом строгого расчёта по урокам (`strictLessonProgress`).
+* **Персистентный Redis Cache-Aside и мягкая деградация (`RedisCacheService`)**:
+  * **Кэш ГИС-агрегаций (`TTL: 7 дней`)**: Устраняет повторные `$facet`-агрегации в MongoDB Atlas, синхронизирован с еженедельным кроном парсера и мгновенной инвалидацией по вебхуку или сбросе прогресса.
+  * **Персистентный слепок песочницы (`demo:snapshot:*`, без TTL)**: Сохраняет обучаемый слепок администратора для `DEMO_USER` между перезапусками и сном serverless-контейнера без обращений к MongoDB Atlas.
+  * **Распределённый Rate Limiter (`quota:ai:*`, `TTL: 24 часа`)**: Контролирует суточные квоты живых LLM-запросов AI-интервьюера по IP и пользователю с автоматическим переключением в RAM `Map` (`FALLBACK`) при недоступности Redis.
+* **Мультипользовательский RBAC, Admin Core и FinOps-управление**:
   * **3 уровня ролей**: `ADMIN`, `USER` и `DEMO_USER` (`recruiter-tech-lead`).
-  * **Атомарная FIFO-ротация слотов**: Стандартные аккаунты `USER` ограничены **10 активными слотами** через транзакционное вытеснение самого старого профиля в MongoDB (`AuthService`), что удерживает кластер Atlas в бесплатном тарифе `$0`.
-  * **RAM-песочница с нулевой стоимостью (`DEMO_USER`)**: Все виджеты дашборда, симуляция синхронизации, просмотр FinOps-метрик в Admin Core и предзаготовленные сценарии AI-интервью отдаются напрямую из оперативной памяти (`DemoTelemetryService`), а `AuthGuard` блокирует любые мутации БД (`403 Forbidden`).
+  * **Атомарная FIFO-ротация слотов**: Стандартные аккаунты `USER` ограничены **10 активными слотами** через транзакционное вытеснение самого старого профиля в MongoDB (`AuthService`), удерживая кластер Atlas в бесплатном тарифе `$0`.
+  * **Панель администратора**: Живые FinOps-метрики кластера и статус Redis (`CONNECTED / FALLBACK`), 7-дневные спарклайны активности пользователей, тумблер режима парсера `INC` / `TOT` для внеплановых запусков GitHub Actions и каскадное удаление профилей.
 * **Изолированный двухконтурный AI-шлюз (`Ollama` + `OpenRouter Free`)**:
   * **Строгая песочница для ИИ**: AI-агенты работают исключительно как изолированные микросервисы/адаптеры без доступа к изменению исходного кода — они управляют только JSON-конфигом селекторов, обогащением метаданных в MongoDB и диалогом интервью.
-  * **Защита железа и токенов**: Все вызовы LLM проходят через последовательную очередь `p-queue` (`concurrency: 1`) с параметрами `keep_alive: 0` и `num_ctx: 2048` локально (безопасная работа в пределах 3 ГБ VRAM) и `OpenRouter Free` в продакшене (нулевая нагрузка на 512 МБ RAM сервера Railway).
-  * **AI Технический Интервьюер**: Двуязычный (`EN` / `RU`) адаптивный тренажёр собеседований по задачам пользователя за последние 31 день с эффектом стриминга вопросов, оценкой ответов (`1–10`) и двухконтурной защитой суточной квоты живых LLM-запросов (по IP + `localStorage`).
-  * **AI Data Enricher**: Фоновый воркер, присваивающий выполненным задачам технические теги компетенций и оценку сложности (`1–10`).
+  * **Защита железа и токенов**: Все вызовы LLM проходят через последовательную очередь `p-queue` (`concurrency: 1`) с параметрами `keep_alive: 0` и `num_ctx: 2048` локально (безопасная работа в пределах 3 ГБ VRAM) и `OpenRouter Free` в продакшене (нулевая нагрузка на RAM сервера Railway).
+  * **AI Технический Интервьюер и AI Data Enricher**: Двуязычный (`EN` / `RU`) адаптивный тренажёр собеседований по задачам пользователя за последние 31 день с эффектом стриминга и оценкой ответов (`1–10`), плюс фоновый воркер тегирования компетенций и сложности задач.
   * **Самовосстанавливающийся парсер (`parser/selectors.json`)**: Автоматически обнаруживает изменения вёрстки freeCodeCamp, чинит CSS-селекторы через LLM, сохраняет их в JSON и повторяет сбор данных без участия человека.
-* **WebSockets в реальном времени и PWA**: Изолированные по пользователям комнаты Socket.io (`user:<username>`, `admins`) с авторизацией по краткоживущим тикетам `/api/auth/ws-token`, поддержка офлайн-режима через `vite-plugin-pwa` и строгие заголовки безопасности (`CSP`, `COOP`, `X-Frame-Options`, `X-Content-Type-Options`).
+* **WebSockets в реальном времени, PWA и бесплатная Observability**:
+  * Изолированные по пользователям комнаты Socket.io (`user:<username>`, `admins`) с авторизацией по краткоживущим тикетам `/api/auth/ws-token`, офлайн-режим через `vite-plugin-pwa` и строгие заголовки безопасности (`CSP`, `COOP`, `X-Frame-Options`, `X-Content-Type-Options`).
+  * **Сквозная наблюдаемость платформы ($0)**: Единая телеметрия на базе встроенных инструментов **Railway Observability и RailQL** (структурированные логи NestJS и WebSockets, метрики RAM/CPU, отслеживание `5xx`-ошибок и `p95` задержек HTTP), **Vercel Edge/Rewrite и Build Logs**, а также **GitHub Actions Workflow Logs**.
 
 ---
 
@@ -87,7 +127,14 @@ docker compose up -d --build
 
 ### 📊 FinOps, производительность и оптимизация контейнеров
 
-* **Облачная инфраструктура с бюджетом $0**: Развёрнуто на Vercel (Frontend), Railway (Backend в рамках микро-тарифа `$1.00/мес`), MongoDB Atlas `M0` и GitHub Actions.
+* **Облачная инфраструктура с бюджетом $0**: Развёрнуто на Vercel (Frontend), Railway Free Tier (`$5.00/мес` бесплатных кредитов — реальный расход `~$0.35–$0.70/мес` суммарно за NestJS API и single-node Redis), MongoDB Atlas `M0` и GitHub Actions.
+* **Нагрузочный бенчмарк API (`autocannon`, 50 одновременных подключений / 10 с на `/api/progress/geo-stats`)**:
+
+| Состояние кэша | Путь выполнения на бэкенде | Медианная задержка (`p50`) | Пропускная способность | Запросы в MongoDB Atlas |
+| :--- | :--- | :--- | :--- | :--- |
+| **`X-Cache: MISS`** | Прямая `$facet`-агрегация по 6 секторам | **940 мс** | Базовый (1 запрос) | Полное сканирование индекса |
+| **`X-Cache: HIT`** | Redis Cache-Aside (`ioredis` на Railway) | **328 мс** *(в ~2.9 раза быстрее)* | **132.2 Req/Sec** *(пик 153)* | **0 запросов** |
+
 * **Аудиты Lighthouse**:
   * **Desktop**: `99–100` Performance / `100` Accessibility / `100` Best Practices / `100` SEO.
   * **Mobile (Moto G Power, Slow 4G)**: `79` Performance (`1.9 с` FCP/LCP, `80 мс` TBT, объём передачи `204 KiB`) / `100` Accessibility / `100` Best Practices / `100` SEO.
@@ -103,34 +150,30 @@ docker compose up -d --build
 
 ### 🧪 Автоматическое тестирование и CI Quality Gate
 
-Каждый `push` и `pull request` в ветку `main` запускает 3 параллельных джоба в `.github/workflows/ci.yml` (**21/21 автотестов** + ESLint + проверка production-сборок):
-* **Backend (`Vitest` — 14 тестов)**: `CryptoService` (генерация/истечение JWT, PBKDF2, `timingSafeEqual`), `AuthGuard` (RBAC и блокировка мутаций для `DEMO_USER`) и `AppService` (изоляция тенантов, расчёт ГИС-метрик, сброс прогресса).
+Каждый `push` и `pull request` в ветку `main` запускает 3 параллельных джоба в `.github/workflows/ci.yml` (**26/26 автотестов** + ESLint + проверка production-сборок):
+* **Backend (`Vitest` — 19 тестов)**: `CryptoService` (генерация/истечение JWT, PBKDF2, `timingSafeEqual`), `AuthGuard` (RBAC и блокировка мутаций для `DEMO_USER`), `RedisCacheService` (TTL-истечение, инвалидация по префиксу, атомарные счётчики, мягкая деградация в RAM) и `AppService` (изоляция тенантов, расчёт ГИС-метрик, сброс прогресса).
 * **Parser (`pytest` — 4 теста)**: Парсинг сертификатов и ленты задач, FinOps-лимиты пагинации и AI-самовосстановление селекторов.
 * **Frontend (`Vitest + React Testing Library` — 3 теста)**: Рендеринг `AuthForm` и блокировка/разблокировка кнопок для `DEMO_USER` и `ADMIN` в `ResetProgressModal` и `AdminModal`.
 
 ---
 
-### 🗺️ Дорожная карта проекта (Roadmap)
+### 🗺️ План развития (Roadmap)
 
-#### Планы дальнейшего развития
-
-- [ ] **Единая матрица секторов (`GEO_MAPPING`) и строгий рефакторинг TypeScript**: Перевод `DemoTelemetryService` на единый справочник `GEO_MAPPING` без дублирования лимитов уроков и замена оставшихся аннотаций `any` на фронтенде и бэкенде на строгие интерфейсы и DTO.
-- [ ] **Персистентный Redis-слой (Cache-Aside и Rate Limiter на Railway Free `$5/мес`)**: Вынос кэша ГИС-карты (`TTL: 7 дней` под еженедельный крон + инвалидация по вебхуку), бессрочного обучаемого слепка `DEMO_USER` и суточных квот AI-интервью (`TTL: 24 часа`) в Redis с мягкой деградацией (`Graceful Fallback`) в RAM.
-- [ ] **Переключатель режима `INC / TOT` и 7-дневный спарклайн активности в Admin Panel**: Выбор режима парсера (`INCREMENTAL` / `TOTAL`) при ручном запуске синхронизации пользователя и компактные 7-дневные спарклайны активности в таблице реестра кластера.
-- [ ] **Плавные UI/UX-переходы и визуальная полировка**: Мягкое затухание оверлея синхронизации (`fade-out`), плавное проявление ГИС-карты и устранение мигания спиннера таблицы при сбросе кэша.
+* **OAuth 2.0 авторизация (`Google` и `GitHub`)**: вход в один клик через бесплатные OAuth-приложения (`$0` влияния на FinOps, с сохранением 10-слотовой FIFO-ротации), привязка `fccUsername` и автоматическая проверка обязательных публичных разделов в настройках приватности freeCodeCamp (**My profile**, **My timeline** и **My certifications** в статусе `Public`, при этом остальные личные данные остаются `Private`).
+* **Голосовой режим в AI Tech Interviewer (`Web Speech API`)**: голосовой ввод ответов (`SpeechRecognition`) и озвучка вопросов (`window.speechSynthesis`) на стороне браузера без нагрузки на сервер и затрат на платные аудио-модели.
+* **AI NestJS Log Inspector**: лёгкий фоновый анализатор медленных запросов к MongoDB Atlas / Railway и попаданий в Redis-кэш с автоматическими рекомендациями по индексам и TTL.
 
 <details>
 <summary>✅ <strong>Выполненные этапы (Архив)</strong></summary>
 
 <br>
 
-- [x] **Облачная архитектура с бюджетом $0 и Docker-оркестрация**: Production-деплой на Vercel, Railway, MongoDB Atlas и GitHub Actions с двумя конфигурациями `docker-compose`.
-- [x] **Full-Stack миграция на TypeScript и NestJS 10**: Строгая типизация на фронтенде и бэкенде (`NestJS 10`, `Mongoose`, `React 19`, `Vite 8`, `Tailwind v4`).
-- [x] **Интерактивная документация OpenAPI**: Живая песочница Swagger по адресу `/api-docs`.
-- [x] **Мультипользовательский RBAC и FIFO-контроль ёмкости**: HttpOnly JWT-куки, изоляция ролей `ADMIN` / `USER` / `DEMO_USER` и атомарная FIFO-ротация на 10 слотов.
-- [x] **Панель администратора и персональный сброс секторов**: FinOps-метрики кластера в реальном времени, ручной запуск синхронизации в GitHub Actions, каскадное удаление пользователей и сброс прогресса с сохранением сертификатов и режимом `strictLessonProgress`.
-- [x] **WebSockets в реальном времени и клиентское кэширование**: Изолированные комнаты Socket.io (`user:<username>`) в связке с инвалидацией кэша TanStack Query.
-- [x] **Двухконтурные AI-агенты**: Шлюз Local Ollama + OpenRouter Free, обеспечивающий работу двуязычного AI технического интервьюера, AI Data Enricher и самовосстанавливающегося парсера Playwright.
-- [x] **Автоматизированный CI и усиление безопасности**: 21/21 модульных и компонентных тестов в GitHub Actions, `vite-plugin-pwa`, полная доступность (`A11Y`) и строгие заголовки `CSP` / `COOP` / `XFO`.
+* **Облачная архитектура с бюджетом $0 и оптимизация Docker**: многоэтапная сборка образов (`-89%` frontend, `-34%` backend, `-47%` parser) с деплоем на Vercel, Railway, MongoDB Atlas `M0` и GitHub Actions.
+* **Строгий Full-Stack TypeScript и единый источник истины**: миграция на NestJS 10, Mongoose, React 19, Vite 8 и Tailwind v4 с единым справочником секторов `GEO_MAPPING`, переиспользуемыми UI-примитивами и OpenAPI (`/api-docs`).
+* **Персистентный Redis Cache-Aside и Rate Limiter**: слой кэширования на `ioredis` (`7 дней` TTL для ГИС-карты, персистентные слепки `DEMO_USER`, суточные квоты AI-интервью) с автоматическим `Graceful Fallback` в RAM и ускорением ответов API в ~2.9 раза.
+* **Мультипользовательский RBAC, Admin Core и FinOps-управление**: HttpOnly JWT-куки, изоляция ролей `ADMIN` / `USER` / `DEMO_USER`, атомарная 10-слотовая FIFO-ротация, 7-дневные спарклайны активности, тумблер `INC` / `TOT` и сброс прогресса с сохранением сертификатов.
+* **WebSockets в реальном времени и плавная UX-полировка**: изолированные по пользователям комнаты Socket.io (`user:<username>`) через `/api/auth/ws-token`, инвалидация кэша TanStack Query, закреплённая колонка на мобильных экранах и плавные CSS-переходы.
+* **Двухконтурные AI-агенты (`Ollama` + `OpenRouter Free`)**: защищённый очередью `p-queue` шлюз для двуязычного AI технического интервьюера, фонового AI Data Enricher и самовосстанавливающегося парсера Playwright (`parser/selectors.json`).
+* **Автоматизированный CI Quality Gate, PWA и усиление безопасности**: 26/26 модульных и компонентных тестов в GitHub Actions, офлайн-режим `vite-plugin-pwa`, `100/100` Lighthouse Accessibility/SEO и строгие заголовки `CSP` / `COOP` / `XFO`.
 
 </details>
