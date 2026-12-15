@@ -194,16 +194,33 @@ function DashboardContent() {
       sessionStorage.getItem('al_demo_replay') === '1',
   )
 
-  // Read cached GIS sync state from React Query without issuing duplicate requests
+  // Read cached GIS sync state from React Query with a 10s safety polling fallback while syncing
   const { data: gisData } = useQuery<IGisData>({
     queryKey: ['geo-stats'],
     queryFn: async () => {
+      const prevData = queryClient.getQueryData<IGisData>(['geo-stats'])
       const res = await fetch(`${API_BASE_URL}/progress/geo-stats`, {
         credentials: 'include',
       })
       if (!res.ok) throw new Error('GIS Link Offline')
-      return res.json()
+      const nextData: IGisData = await res.json()
+
+      // If polling detects sync completion after a missed WebSocket event, close overlay smoothly
+      if (prevData?.isSyncing && !nextData.isSyncing) {
+        setSyncProgress(100)
+        setIsCompletingSync(true)
+        queryClient.invalidateQueries({ queryKey: ['activity-calendar'] })
+        queryClient.invalidateQueries({ queryKey: ['progress-timeline'] })
+        queryClient.invalidateQueries({ queryKey: ['certificates-archive'] })
+
+        window.setTimeout(() => {
+          setIsCompletingSync(false)
+        }, 600)
+      }
+
+      return nextData
     },
+    refetchInterval: (query) => (query.state.data?.isSyncing ? 10000 : false),
   })
 
   const isSyncing = Boolean(gisData?.isSyncing)
@@ -263,7 +280,6 @@ function DashboardContent() {
 
     return () => {
       window.clearInterval(timer)
-      setSyncProgress(0)
     }
   }, [isSyncing, isDemoReplayActive, user?.role])
 
@@ -343,6 +359,7 @@ function DashboardContent() {
 
     const unmountTimer = window.setTimeout(() => {
       setIsOverlayMounted(false)
+      setSyncProgress(0)
     }, 700)
     return () => window.clearTimeout(unmountTimer)
   }, [showSyncOverlay, isOverlayMounted])

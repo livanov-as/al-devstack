@@ -21,5 +21,7 @@ RUN playwright install-deps chromium
 # Copy core parser script tracking logic assets
 COPY . .
 
-# Run the scraping synchronization lifecycle pipeline
-CMD ["python", "main.py"]
+EXPOSE 8000
+
+# Run the HTTP webhook listener for on-demand local Docker scraping
+CMD ["python", "-u", "main.py", "--serve"]

@@ -89,4 +89,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run Pytest unit tests
-        run: pytest -v
+        run: |
+          pytest -v | tee pytest-output.log
+          echo "### Pytest Test Report" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "(PASSED|FAILED|passed)" pytest-output.log | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"

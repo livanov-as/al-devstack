@@ -35,6 +35,7 @@ services:
       - PORT=5000
       - MONGO_URI=mongodb://mongodb:27017/al-devstack
       - REDIS_URL=redis://redis:6379
+      - PARSER_URL=http://parser:8000/run
       - CACHE_SECRET_TOKEN=${CACHE_SECRET_TOKEN:-local_dev_secret_token_2026}
       - ADMIN_INITIAL_USERNAME=${ADMIN_INITIAL_USERNAME:-livanov-as}
       - AI_PROVIDER=${AI_PROVIDER:-ollama}
@@ -61,12 +62,12 @@ services:
   parser:
     image: andreisl/al-parser:latest
     container_name: al-parser
+    restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       - MONGO_URI=mongodb://mongodb:27017/al-devstack
       - CACHE_SECRET_TOKEN=${CACHE_SECRET_TOKEN:-local_dev_secret_token_2026}
-      - PARSER_MODE=INCREMENTAL
       - BACKEND_INTERNAL_URL=http://backend:5000
       - IS_DOCKER_ENV=true
       - AI_PROVIDER=${AI_PROVIDER:-ollama}

@@ -328,8 +328,7 @@ export class AppService implements OnModuleInit {
         }
       }
 
-      const hasTelemetryRecords =
-        totalCompletedAcrossRegions > 0 || certsList.length > 0
+      const hasTelemetryRecords = totalCompletedAcrossRegions > 0
       const isSyncing = !isInitialSyncCompleted && !hasTelemetryRecords
 
       if (!isInitialSyncCompleted && hasTelemetryRecords) {

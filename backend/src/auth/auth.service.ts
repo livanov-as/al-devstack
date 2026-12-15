@@ -107,6 +107,43 @@ export class AuthService implements OnModuleInit {
     username: string,
     parserMode: 'INCREMENTAL' | 'TOTAL' = 'TOTAL',
   ): void {
+    const localParserUrl = process.env.PARSER_URL?.trim()
+
+    // Local Docker Compose orchestration: dispatch directly to internal parser HTTP listener
+    if (localParserUrl) {
+      const secretToken = process.env.CACHE_SECRET_TOKEN || ''
+      this.logger.log(
+        `Infrastructure: Dispatching local Docker parser request for "${username}" to ${localParserUrl} (mode: ${parserMode}).`,
+      )
+
+      void fetch(localParserUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Webhook-Secret': secretToken,
+        },
+        body: JSON.stringify({ username, mode: parserMode }),
+      })
+        .then(async (res) => {
+          if (res.ok) {
+            this.logger.log(
+              `Infrastructure: Local Docker parser accepted job for "${username}" (HTTP ${res.status}).`,
+            )
+          } else {
+            const errBody = await res.text().catch(() => '')
+            this.logger.error(
+              `Infrastructure Error: Local Docker parser rejected job for "${username}" (HTTP ${res.status}): ${errBody}`,
+            )
+          }
+        })
+        .catch((error: Error) => {
+          this.logger.error(
+            `Infrastructure Crash: Failed to reach local Docker parser at ${localParserUrl}: ${error.message}`,
+          )
+        })
+      return
+    }
+
     const githubToken = process.env.GITHUB_TOKEN
     const githubRepo = process.env.GITHUB_REPOSITORY // Expected format: 'owner/repo'
 

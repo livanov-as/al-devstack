@@ -45,6 +45,7 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
     handleForceSync,
     handleToggleRole,
     handleDeleteUser,
+    formatTasksLabel,
   } = useAdminModal(isOpen)
 
   const finops = adminData?.finops
@@ -252,7 +253,7 @@ export default function AdminModal({ isOpen, onClose }: AdminModalProps) {
                             {activityDays.map((day) => (
                               <span
                                 key={day.date}
-                                title={`${day.date}: ${day.count} ${day.count === 1 ? t.taskSingular : t.tasks}`}
+                                title={`${day.date}: ${formatTasksLabel(day.count)}`}
                                 className={`h-2.5 w-2.5 rounded-xs border transition-transform hover:scale-125 ${getSparklineColor(day.count)}`}
                               />
                             ))}

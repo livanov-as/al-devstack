@@ -4,8 +4,10 @@ import sys
 import json
 import random
 import asyncio
+import threading
 import traceback
 import httpx
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 from playwright.async_api import async_playwright
@@ -271,7 +273,7 @@ async def heal_selectors_with_ai(html_snippet: str, current_selectors: dict) -> 
     return None
 
 
-async def main(target_username: str = None):
+async def main(target_username: str = None, override_mode: str = None):
     selectors = load_selectors()
     ai_healing_attempted = False
 
@@ -307,7 +309,7 @@ async def main(target_username: str = None):
                 print(f" 📊 Smart Depth Control: MAX_PAGES_LIMIT locked at {MAX_PAGES_LIMIT}")
 
                 total_existing_records = db["progress"].count_documents({"username": username})
-                env_parser_mode = os.getenv("PARSER_MODE", "").upper()
+                env_parser_mode = (override_mode or os.getenv("PARSER_MODE", "")).upper()
                 
                 if env_parser_mode in ["INCREMENTAL", "TOTAL"]:
                     parser_mode = env_parser_mode
@@ -504,7 +506,102 @@ async def main(target_username: str = None):
         traceback.print_exc()
         raise e
 
+USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_-]{1,39}$")
+_active_jobs: set[str] = set()
+_jobs_lock = threading.Lock()
+
+
+def _execute_scrape_job(username: str, mode: str | None) -> None:
+    try:
+        asyncio.run(main(username, mode))
+    finally:
+        with _jobs_lock:
+            _active_jobs.discard(username)
+
+
+class ParserWebhookHandler(BaseHTTPRequestHandler):
+    """Lightweight stdlib HTTP server for on-demand local Docker scraping."""
+
+    def _send_json(self, status_code: int, payload: dict) -> None:
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status_code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        if self.path == "/health":
+            self._send_json(200, {"status": "OK", "service": "al-parser"})
+            return
+        self._send_json(404, {"error": "Not Found"})
+
+    def do_POST(self) -> None:
+        if self.path != "/run":
+            self._send_json(404, {"error": "Not Found"})
+            return
+
+        if not CACHE_SECRET_TOKEN:
+            self._send_json(500, {"error": "CACHE_SECRET_TOKEN is not configured"})
+            return
+
+        incoming_secret = self.headers.get("X-Webhook-Secret", "")
+        if incoming_secret != CACHE_SECRET_TOKEN:
+            self._send_json(401, {"error": "Unauthorized"})
+            return
+
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+            raw_body = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            data = json.loads(raw_body)
+        except Exception:
+            self._send_json(400, {"error": "Invalid JSON payload"})
+            return
+
+        username = str(data.get("username", "")).strip()
+        if not USERNAME_PATTERN.match(username) or username == "recruiter-tech-lead":
+            self._send_json(400, {"error": "Invalid or restricted target username"})
+            return
+
+        raw_mode = str(data.get("mode", "")).upper()
+        mode = raw_mode if raw_mode in ("INCREMENTAL", "TOTAL") else None
+
+        with _jobs_lock:
+            if username in _active_jobs:
+                self._send_json(202, {"status": "ALREADY_RUNNING", "username": username})
+                return
+            _active_jobs.add(username)
+
+        worker = threading.Thread(
+            target=_execute_scrape_job,
+            args=(username, mode),
+            daemon=True,
+        )
+        worker.start()
+        print(f" 📡 HTTP Trigger accepted: Dispatched background scrape for '{username}' (mode: {mode or 'AUTO'}).")
+        self._send_json(202, {"status": "ACCEPTED", "username": username, "mode": mode or "AUTO"})
+
+    def log_message(self, format: str, *args) -> None:
+        # Suppress default noisy BaseHTTPRequestHandler stderr logs
+        return
+
+
+def run_http_server(port: int = 8000) -> None:
+    server = ThreadingHTTPServer(("0.0.0.0", port), ParserWebhookHandler)
+    print(f" 🌐 Parser HTTP webhook server listening on 0.0.0.0:{port} (POST /run, GET /health)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n 🛑 Shutting down Parser HTTP server...")
+        server.server_close()
+
+
 if __name__ == "__main__":
-    # Extracted username string parameter mapped sequentially from sys args execution context boundary
-    input_username = sys.argv[1] if len(sys.argv) > 1 else None
-    asyncio.run(main(input_username))
+    arg = sys.argv[1] if len(sys.argv) > 1 else None
+    is_server_mode = arg == "--serve" or os.getenv("PARSER_SERVER_MODE", "false").lower() == "true"
+
+    if is_server_mode:
+        server_port = int(os.getenv("PARSER_PORT", "8000"))
+        run_http_server(server_port)
+    else:
+        asyncio.run(main(arg))
