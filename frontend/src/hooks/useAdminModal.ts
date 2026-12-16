@@ -95,8 +95,14 @@ export function useAdminModal(isOpen: boolean) {
       for (const [targetName, startedAt] of Object.entries(prev)) {
         const row = adminData.users.find((u) => u.username === targetName)
         const baseline = baselineCountsRef.current[targetName]
-        const maxTimeoutMs =
-          row?.role === UserRole.ADMIN ? 20 * 60 * 1000 : 5 * 60 * 1000
+        const isLocalHost =
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1'
+        const maxTimeoutMs = isLocalHost
+          ? 3 * 60 * 1000
+          : row?.role === UserRole.ADMIN
+            ? 20 * 60 * 1000
+            : 5 * 60 * 1000
 
         const countChanged =
           row !== undefined &&
@@ -116,7 +122,12 @@ export function useAdminModal(isOpen: boolean) {
         }
       }
 
-      return changed ? next : prev
+      if (changed) {
+        setFeedbackMsg(null)
+        return next
+      }
+
+      return prev
     })
   }, [adminData, hasActiveSyncs, lastSyncEvent])
 

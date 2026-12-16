@@ -39,6 +39,14 @@ RUN echo 'server { \
         proxy_set_header Host $host; \
         proxy_cache_bypass $http_upgrade; \
     } \
+    location /socket.io { \
+        proxy_pass http://backend:5000; \
+        proxy_http_version 1.1; \
+        proxy_set_header Upgrade $http_upgrade; \
+        proxy_set_header Connection "upgrade"; \
+        proxy_set_header Host $host; \
+        proxy_cache_bypass $http_upgrade; \
+    } \
 }' > /etc/nginx/conf.d/default.conf
 
 EXPOSE 80

@@ -31,7 +31,10 @@ const AdminModal = lazy(() => import('./components/AdminModal'))
 
 const WS_SERVER_URL = import.meta.env.DEV
   ? 'http://localhost:5000'
-  : 'https://al-devstack-production.up.railway.app'
+  : window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1'
+    ? window.location.origin
+    : 'https://al-devstack-production.up.railway.app'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -215,7 +218,7 @@ function DashboardContent() {
 
         window.setTimeout(() => {
           setIsCompletingSync(false)
-        }, 600)
+        }, 1300)
       }
 
       return nextData
@@ -248,7 +251,6 @@ function DashboardContent() {
         window.clearInterval(timer)
         closeTimeoutId = window.setTimeout(() => {
           setIsDemoReplayActive(false)
-          setSyncProgress(0)
         }, holdAtCompleteMs)
       }
     }, 35)
@@ -265,8 +267,14 @@ function DashboardContent() {
   useEffect(() => {
     if (isDemoReplayActive || !isSyncing) return
 
-    const expectedDurationMs =
-      user?.role === UserRole.ADMIN ? 19 * 60 * 1000 : 4 * 60 * 1000
+    const isLocalHost =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1'
+    const expectedDurationMs = isLocalHost
+      ? 3 * 60 * 1000
+      : user?.role === UserRole.ADMIN
+        ? 19 * 60 * 1000
+        : 4 * 60 * 1000
     const startedAt = Date.now()
 
     const timer = window.setInterval(() => {
@@ -328,7 +336,7 @@ function DashboardContent() {
                 queryKey: ['admin-users-telemetry'],
               })
               setIsCompletingSync(false)
-            }, 600)
+            }, 1300)
           },
         )
       } catch {
@@ -359,7 +367,6 @@ function DashboardContent() {
 
     const unmountTimer = window.setTimeout(() => {
       setIsOverlayMounted(false)
-      setSyncProgress(0)
     }, 700)
     return () => window.clearTimeout(unmountTimer)
   }, [showSyncOverlay, isOverlayMounted])
@@ -389,7 +396,9 @@ function DashboardContent() {
             <div className="mt-1.5 w-full overflow-hidden rounded-full bg-slate-800 p-0.5">
               <div
                 style={{ width: `${Math.max(4, syncProgress)}%` }}
-                className="h-1.5 rounded-full bg-emerald-500 transition-all duration-150 ease-out"
+                className={`h-1.5 rounded-full bg-emerald-500 transition-[width] ease-out ${
+                  isCompletingSync ? 'duration-1000' : 'duration-150'
+                }`}
               />
             </div>
             <span className="mt-3 font-mono text-[10px] tracking-widest text-slate-500 uppercase">
