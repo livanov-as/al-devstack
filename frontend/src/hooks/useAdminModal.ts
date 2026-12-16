@@ -99,7 +99,7 @@ export function useAdminModal(isOpen: boolean) {
           window.location.hostname === 'localhost' ||
           window.location.hostname === '127.0.0.1'
         const maxTimeoutMs = isLocalHost
-          ? 3 * 60 * 1000
+          ? 4.5 * 60 * 1000
           : row?.role === UserRole.ADMIN
             ? 20 * 60 * 1000
             : 5 * 60 * 1000

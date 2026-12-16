@@ -271,7 +271,7 @@ function DashboardContent() {
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1'
     const expectedDurationMs = isLocalHost
-      ? 3 * 60 * 1000
+      ? 4 * 60 * 1000
       : user?.role === UserRole.ADMIN
         ? 19 * 60 * 1000
         : 4 * 60 * 1000
